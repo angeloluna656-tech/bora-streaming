@@ -1,0 +1,685 @@
+/* ==========================================================================
+   OpenPlayer+ Smart TV — Disney+ Cinematic Theme Tokens & Core Layout
+   ========================================================================== */
+
+:root {
+  --bg-deep: #040714;
+  --bg-mid: #0f1629;
+  --bg-top: #1c2b4f;
+  --surface: rgba(20, 29, 52, 0.78);
+  --surface-strong: rgba(14, 21, 40, 0.94);
+  --surface-hover: rgba(34, 49, 86, 0.9);
+  --accent: #0072d2;
+  --accent-bright: #00a8ff;
+  --accent-glow: rgba(0, 114, 210, 0.5);
+  --focus-ring: rgba(249, 249, 249, 0.96);
+  --border-subtle: rgba(249, 249, 249, 0.14);
+  --text: #f9f9f9;
+  --muted: #a6b4cf;
+  --danger: #ef4444;
+  --success: #22c55e;
+  --sidebar-collapsed: 78px;
+  --sidebar-expanded: 244px;
+  --radius-card: 12px;
+  --radius-pill: 10px;
+  --sub-size: 28px;
+  --sub-color: #ffffff;
+  --sub-bg: transparent;
+  --sub-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 3px rgba(0, 0, 0, 0.98);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Custom discrete scrollbars for PC/TV */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(166, 180, 207, 0.25);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 168, 255, 0.55);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Splash Screen
+   ========================================================================== */
+.splash-screen {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  z-index: 9000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: radial-gradient(ellipse 115% 85% at 50% -10%, var(--bg-top) 0%, var(--bg-mid) 46%, var(--bg-deep) 100%);
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+.splash-screen.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-mark {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.splash-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0072d2, #00a8ff);
+  box-shadow: 0 12px 38px rgba(0, 168, 255, 0.52);
+}
+
+.splash-icon svg {
+  width: 30px;
+  height: 30px;
+  fill: #fff;
+}
+
+.splash-title {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-shadow: 0 6px 28px rgba(0, 114, 210, 0.6);
+}
+
+.splash-title span {
+  color: var(--accent-bright);
+}
+
+.splash-bora-logo {
+  width: 260px;
+  max-width: 72vw;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 12px 32px rgba(220, 38, 38, 0.28));
+}
+
+.splash-bar {
+  width: 240px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.splash-bar-fill {
+  width: 45%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #dc2626 0%, #ef4444 45%, #38bdf8 100%);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.72);
+  animation: splashSweep 1.1s ease-in-out infinite;
+}
+
+@keyframes splashSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(280%); }
+}
+
+.splash-sub {
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   App Shell & Collapsible Frosted Glass Sidebar
+   ========================================================================== */
+.app-shell {
+  position: relative;
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  background: radial-gradient(ellipse 115% 85% at 50% -12%, var(--bg-top) 0%, var(--bg-mid) 46%, var(--bg-deep) 100%);
+  overflow: hidden;
+}
+
+.sidebar {
+  position: relative;
+  flex: 0 0 var(--sidebar-collapsed);
+  width: var(--sidebar-collapsed);
+  height: 100vh;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px;
+  background: linear-gradient(90deg, rgba(6, 10, 22, 0.96) 0%, rgba(11, 17, 36, 0.88) 78%, rgba(11, 17, 36, 0.55) 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: flex-basis 0.22s cubic-bezier(0.22, 1, 0.36, 1), width 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  overflow: hidden;
+}
+
+.sidebar:hover,
+.sidebar:focus-within,
+.sidebar.is-expanded {
+  flex-basis: var(--sidebar-expanded);
+  width: var(--sidebar-expanded);
+  box-shadow: 16px 0 44px rgba(0, 0, 0, 0.65);
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 20px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  white-space: nowrap;
+}
+
+.brand-icon-img {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  object-fit: cover;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+
+.brand-wordmark-img {
+  height: 38px;
+  width: auto;
+  max-width: 148px;
+  object-fit: contain;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+
+.sidebar:hover .brand-wordmark-img,
+.sidebar:focus-within .brand-wordmark-img,
+.sidebar.is-expanded .brand-wordmark-img {
+  opacity: 1;
+  visibility: visible;
+}
+
+.sidebar-nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  text-align: left;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.nav-item .nav-icon {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-item .nav-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.nav-item .nav-text {
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.16s ease;
+}
+
+.sidebar:hover .nav-item .nav-text,
+.sidebar:focus-within .nav-item .nav-text,
+.sidebar.is-expanded .nav-item .nav-text {
+  opacity: 1;
+  visibility: visible;
+}
+
+.nav-item.is-active {
+  color: var(--text);
+  background: rgba(0, 114, 210, 0.22);
+}
+
+.nav-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #00c6ff, #0072d2);
+  box-shadow: 0 0 12px rgba(0, 168, 255, 0.85);
+}
+
+.nav-item:hover,
+.nav-item.is-focused,
+.nav-item:focus {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(249, 249, 249, 0.72);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 18px var(--accent-glow);
+  outline: none;
+}
+
+.sidebar-footer {
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sync-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.sync-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);
+}
+
+.sync-dot.is-syncing {
+  background: var(--accent-bright);
+  box-shadow: 0 0 10px rgba(0, 168, 255, 0.9);
+  animation: pulseDot 1.1s ease-in-out infinite;
+}
+
+.sync-dot.is-error {
+  background: var(--danger);
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+.sync-text {
+  opacity: 0;
+  visibility: hidden;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: opacity 0.16s ease;
+}
+
+.sidebar:hover .sync-text,
+.sidebar:focus-within .sync-text,
+.sidebar.is-expanded .sync-text {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ==========================================================================
+   Main Content Viewport
+   ========================================================================== */
+.main-viewport {
+  flex: 1;
+  min-width: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  scroll-behavior: smooth;
+}
+
+/* Global Top Header Bar (Netflix Expandable Search + Live Clock) */
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 36px;
+  background: linear-gradient(180deg, rgba(4, 7, 20, 0.94) 0%, rgba(4, 7, 20, 0.72) 70%, rgba(4, 7, 20, 0) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.top-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.top-bar-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  color: #f9f9f9;
+}
+
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(14, 21, 42, 0.85);
+  transition: width 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.topbar-search-wrap.is-open {
+  border-color: rgba(0, 168, 255, 0.85);
+  background: rgba(8, 13, 28, 0.96);
+  box-shadow: 0 0 0 2px rgba(0, 168, 255, 0.35), 0 10px 28px rgba(0, 0, 0, 0.5);
+  padding: 4px 10px 4px 6px;
+}
+
+.topbar-search-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: #f9f9f9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.topbar-search-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.topbar-search-btn:hover,
+.topbar-search-btn.is-focused,
+.topbar-search-btn:focus {
+  background: rgba(0, 114, 210, 0.45);
+  outline: none;
+}
+
+.topbar-search-input {
+  width: 0;
+  opacity: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+  transition: width 0.24s ease, opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.topbar-search-wrap.is-open .topbar-search-input {
+  width: 260px;
+  opacity: 1;
+  padding: 4px 6px;
+  pointer-events: auto;
+}
+
+.topbar-search-input:focus {
+  outline: none;
+}
+
+.topbar-clock {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.view-section {
+  display: none;
+  min-height: 100%;
+  padding: 26px 36px 56px;
+}
+
+.view-section.is-active {
+  display: block;
+}
+
+#view-home.is-active {
+  padding-top: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ==========================================================================
+   Universal 10-Foot TV Focus Language
+   ========================================================================== */
+.focusable:focus,
+.focusable:focus {
+  outline: none;
+}
+
+.btn-primary,
+.btn-secondary,
+.chip-btn,
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  font-size: 14px;
+  padding: 11px 20px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text);
+  backdrop-filter: blur(12px);
+  transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-primary svg,
+.btn-secondary svg,
+.chip-btn svg,
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #0072d2 0%, #0099ff 100%);
+  border-color: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 114, 210, 0.45);
+}
+
+.btn-primary:hover,
+.btn-primary.is-focused,
+.btn-primary:focus {
+  background: linear-gradient(135deg, #0d88ef 0%, #26b4ff 100%);
+  transform: scale(1.04);
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 2.5px var(--focus-ring), 0 10px 28px rgba(0, 168, 255, 0.65);
+}
+
+.btn-secondary:hover,
+.btn-secondary.is-focused,
+.btn-secondary:focus,
+.chip-btn:hover,
+.chip-btn.is-focused,
+.chip-btn:focus,
+.icon-btn:hover,
+.icon-btn.is-focused,
+.icon-btn:focus {
+  background: var(--surface-hover);
+  border-color: var(--focus-ring);
+  transform: scale(1.03);
+  box-shadow: 0 0 0 2.5px var(--focus-ring), 0 0 22px var(--accent-glow);
+}
+
+.chip-btn {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.chip-btn.is-active {
+  background: linear-gradient(135deg, #0072d2, #0099ff);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #fff;
+  box-shadow: 0 6px 18px rgba(0, 114, 210, 0.45);
+}
+
+/* Shimmer loading animation for posters */
+@keyframes shimmerSlide {
+  0% { background-position: -220% 0; }
+  100% { background-position: 220% 0; }
+}
+
+.is-shimmer {
+  background: linear-gradient(110deg, #10192e 25%, #1c2c4d 45%, #10192e 65%);
+  background-size: 220% 100%;
+  animation: shimmerSlide 1.4s linear infinite;
+}
+
+/* Toast Notifications */
+.toast-container {
+  position: fixed;
+  bottom: 28px;
+  right: 32px;
+  z-index: 9500;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: rgba(12, 19, 38, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(16px);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  animation: toastIn 0.22s ease;
+}
+
+.toast-item.is-success { border-color: rgba(34, 197, 94, 0.65); }
+.toast-item.is-error { border-color: rgba(239, 68, 68, 0.72); }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   Low-Power Mode (Windows 7 sin GPU dedicada / Google TV básico)
+   ========================================================================== */
+body.low-power-mode *,
+body.low-power-mode *::before,
+body.low-power-mode *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  transition-duration: 0.08s !important;
+}
+
+body.low-power-mode .sidebar,
+body.low-power-mode .top-bar,
+body.low-power-mode .modal-overlay,
+body.low-power-mode .player-drawer,
+body.low-power-mode .toast-item {
+  background: rgba(8, 13, 28, 0.97) !important;
+}
+
+body.low-power-mode .poster-card,
+body.low-power-mode .hub-card,
+body.low-power-mode .home-live-player-box {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+}
