@@ -2038,3 +2038,378 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ==========================================================================
+   Android Mobile Polish (<= 768px) — Thumb-First Ergonomics & Zero Overflow
+   ========================================================================== */
+@media (max-width: 768px) {
+  .home-magis-wrap {
+    padding: 8px 10px 14px;
+  }
+
+  .home-magis-stage {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .home-live-player-box {
+    border-radius: 14px;
+  }
+
+  .home-live-overlay-bar {
+    padding: 22px 12px 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .home-live-ch-title {
+    font-size: 15px;
+  }
+
+  .home-live-bar-actions .osd-pill-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+
+  .home-magis-sidebar {
+    height: 250px;
+    max-height: 250px;
+    border-radius: 14px;
+  }
+
+  .home-cat-grid {
+    max-height: 185px;
+  }
+
+  .home-fast-bar {
+    margin-top: 10px;
+    gap: 8px;
+  }
+
+  .volume-control-pill {
+    display: none;
+  }
+
+  .hero-banner {
+    min-height: 260px;
+    height: auto;
+    max-height: none;
+    padding: 24px 14px 20px;
+  }
+
+  .hero-title {
+    font-size: 23px;
+  }
+
+  .hero-meta {
+    font-size: 13px;
+    margin-bottom: 14px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .hero-actions .btn-primary,
+  .hero-actions .btn-secondary {
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+
+  .hero-carousel-controls {
+    right: 14px;
+    bottom: 12px;
+  }
+
+  .home-body {
+    padding: 14px 12px calc(86px + env(safe-area-inset-bottom));
+  }
+
+  .hubs-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+
+  .hub-card {
+    height: 70px;
+    border-radius: 12px;
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .hub-card:hover {
+    transform: none;
+  }
+
+  .hub-card svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .hub-title {
+    font-size: 12px;
+  }
+
+  .hub-sub {
+    font-size: 9.5px;
+  }
+
+  .rail-section {
+    margin-bottom: 22px;
+  }
+
+  .rail-title {
+    font-size: 16.5px;
+    gap: 7px;
+  }
+
+  .rail-nav-btn {
+    display: none;
+  }
+
+  .rail-track {
+    gap: 10px;
+    padding: 6px 2px 10px;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+
+  .rail-track .poster-card {
+    flex: 0 0 118px;
+    scroll-snap-align: start;
+  }
+
+  .poster-top10-num {
+    font-size: 44px;
+    bottom: 38px;
+  }
+
+  .view-header {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .view-title {
+    font-size: 21px;
+  }
+
+  .view-subtitle {
+    font-size: 12px;
+  }
+
+  .preview-panel {
+    display: none;
+  }
+
+  .poster-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    padding: 4px 0 16px;
+  }
+
+  .poster-card {
+    border-radius: 10px;
+    border-width: 1.5px;
+  }
+
+  .poster-card:hover {
+    transform: none;
+  }
+
+  .poster-title {
+    font-size: 11.5px;
+  }
+
+  .poster-type-tag {
+    font-size: 8.5px;
+    padding: 2px 5px;
+  }
+
+  .poster-year-badge {
+    font-size: 9.5px;
+    padding: 2px 5px;
+  }
+
+  .filter-bar {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .filter-bar .chip-btn {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  .tv-input {
+    font-size: 16px;
+    padding: 9px 12px;
+  }
+
+  /* Live TV mobile layout: 16:9 player first, 2-col categories, channel list */
+  .live-shell {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    height: auto;
+    min-height: 0;
+  }
+
+  .live-panel-player {
+    order: 1;
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .live-panel-cats {
+    order: 2;
+    max-height: 190px;
+  }
+
+  .live-panel-cats .live-panel-scroll {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .live-panel-cats .live-group-label {
+    grid-column: 1 / -1;
+    padding: 6px 4px 2px;
+  }
+
+  .live-panel-cats .live-cat-btn {
+    padding: 8px 9px;
+    font-size: 12px;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .live-panel-channels {
+    order: 3;
+    max-height: 440px;
+  }
+
+  .mini-controls .btn-primary,
+  .mini-controls .btn-secondary {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+
+  .mini-epg-card {
+    padding: 10px;
+  }
+
+  .mini-epg-title {
+    font-size: 15px;
+  }
+
+  /* Settings, Modals & Fullscreen Player */
+  .settings-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .settings-card {
+    padding: 14px;
+  }
+
+  .modal-overlay {
+    padding: 8px;
+    align-items: flex-end;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-height: 92vh;
+    max-height: 92dvh;
+    border-radius: 18px 18px 10px 10px;
+  }
+
+  .detail-hero {
+    grid-template-columns: 106px 1fr;
+    gap: 14px;
+    padding: 18px 14px 16px;
+    min-height: 0;
+    align-items: start;
+  }
+
+  .detail-poster-wrap {
+    width: 106px;
+  }
+
+  .detail-title {
+    font-size: 20px;
+    padding-right: 34px;
+  }
+
+  .detail-synopsis {
+    font-size: 13px;
+    line-height: 1.48;
+  }
+
+  .detail-actions .btn-primary,
+  .detail-actions .btn-secondary {
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+
+  .detail-seasons-section {
+    padding: 14px;
+  }
+
+  .episodes-list {
+    grid-template-columns: 1fr;
+  }
+
+  .detail-trailer-box iframe {
+    height: 200px;
+  }
+
+  .player-osd-top,
+  .player-osd-bottom {
+    padding: 12px 12px;
+  }
+
+  .player-osd-bottom {
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .player-osd-title {
+    font-size: 15px;
+  }
+
+  .osd-pill-btn {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+
+  .player-drawer {
+    width: 100vw;
+    padding: 16px;
+  }
+
+  .upnext-card {
+    right: 12px;
+    left: 12px;
+    width: auto;
+    bottom: 86px;
+  }
+
+  .vkb-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+}
+
+@media (max-width: 375px) {
+  .poster-grid {
+    gap: 7px;
+  }
+
+  .detail-hero {
+    grid-template-columns: 88px 1fr;
+  }
+
+  .detail-poster-wrap {
+    width: 88px;
+  }
+}

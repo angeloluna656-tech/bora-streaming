@@ -688,6 +688,21 @@
       uiState.moviesPageItems = [];
       uiState.moviesRenderCount = 40;
       uiState.moviesLoadingMore = false;
+
+      var localMatches = api.state.movies.filter(function (m) {
+        if (!m) return false;
+        if (selectedYear && Number(m.year) !== Number(selectedYear)) return false;
+        if (filter === "year_curr") return Number(m.year) === cfg.CURRENT_YEAR;
+        if (filter === "year_prev") return Number(m.year) === cfg.CURRENT_YEAR - 1;
+        if (filter !== "all" && filter !== "popular") {
+          return Array.isArray(m.genres) && m.genres.indexOf(filter) !== -1;
+        }
+        return true;
+      });
+      if (localMatches.length) {
+        uiState.moviesPageItems = localMatches;
+        renderMoviesGrid(true);
+      }
     }
     var reqId = uiState.moviesReqId || 1;
     var filter = uiState.moviesFilter;
@@ -968,6 +983,7 @@
       seriesObserver = new IntersectionObserver(function (entries) {
         if (!entries[0] || !entries[0].isIntersecting) return;
         if (uiState.activeView !== "series") return;
+        api.boostSeriesSync();
         if (uiState.seriesRenderCount < list.length) {
           uiState.seriesRenderCount += 40;
           renderSeriesGrid(false);

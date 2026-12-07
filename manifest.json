@@ -3,10 +3,10 @@
   "short_name": "Bora Streaming",
   "description": "Plataforma Smart TV de Bora Design con TV en Vivo, Películas 1080p y Series",
   "start_url": "./index.html",
-  "display": "fullscreen",
-  "orientation": "landscape",
+  "display": "standalone",
+  "orientation": "any",
   "background_color": "#040714",
-  "theme_color": "#dc2626",
+  "theme_color": "#040714",
   "icons": [
     {
       "src": "assets/bora_streaming_icon.png",

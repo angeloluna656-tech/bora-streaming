@@ -175,11 +175,32 @@
     });
   }
 
+  var openplayerCooldownUntil = 0;
+
+  function isOpenPlayerUrl(targetUrl) {
+    var base = "";
+    try {
+      base = (store.getSettings().apiBase || cfg.DEFAULT_API_BASE || "").toLowerCase();
+    } catch (_) {}
+    var u = String(targetUrl || "").toLowerCase();
+    return u.indexOf("openplayer.sbs") !== -1 || (base && u.indexOf(base) === 0);
+  }
+
   function fetchTextResilient(targetUrl, timeoutMs) {
+    var isOp = isOpenPlayerUrl(targetUrl);
+    if (isOp && Date.now() < openplayerCooldownUntil) {
+      return Promise.reject(new Error("HTTP 429 cooldown"));
+    }
     return fetchWithTimeout(targetUrl, timeoutMs).then(function (res) {
+      if (res.status === 429 && isOp) {
+        openplayerCooldownUntil = Date.now() + 25000;
+      }
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.text();
     }).catch(function (err) {
+      if (isOp && (!err || /429|Failed to fetch|NetworkError|Load failed/i.test(String(err.message || err)))) {
+        openplayerCooldownUntil = Date.now() + 25000;
+      }
       var settings = store.getSettings();
       var customProxy = (settings.corsProxy || "").trim();
       var proxyUrl = "";
@@ -1004,6 +1025,7 @@
     if (state.seriesSyncing || state.seriesNextPage > state.seriesPagesTotal) return;
     state.seriesSyncing = true;
     emitSyncEvent("sync-status");
+    var errCount = 0;
 
     function nextBatch() {
       if (state.seriesNextPage > state.seriesPagesTotal) {
@@ -1015,15 +1037,18 @@
       }
       var pageToFetch = state.seriesNextPage;
       fetchSeriesPage(pageToFetch).then(function (r) {
+        errCount = 0;
         state.seriesNextPage += 1;
         if (r.pages) state.seriesPagesTotal = r.pages;
         var added = mergeSeries(r.items, false);
         store.setMeta("seriesNextPage", state.seriesNextPage);
         if (added > 0) emitSyncEvent("series");
-        setTimeout(nextBatch, 650);
+        setTimeout(nextBatch, 1800);
       }).catch(function (err) {
-        if (err && /429/.test(err.message)) {
-          setTimeout(nextBatch, 18000);
+        var msg = err ? String(err.message || err) : "";
+        if (/429|Failed to fetch|NetworkError|cooldown/i.test(msg) && errCount < 3) {
+          errCount += 1;
+          setTimeout(nextBatch, 25000);
           return;
         }
         state.seriesSyncing = false;
@@ -1033,10 +1058,17 @@
     nextBatch();
   }
 
+  function boostSeriesSync() {
+    if (!state.seriesSyncing && state.seriesNextPage <= state.seriesPagesTotal) {
+      runSeriesBackgroundSync();
+    }
+  }
+
   function runMoviesBackgroundSync() {
     if (state.moviesSyncing || state.moviesNextPage > state.moviesPagesTotal) return;
     state.moviesSyncing = true;
     emitSyncEvent("sync-status");
+    var errCount = 0;
 
     function nextBatch() {
       if (state.moviesNextPage > state.moviesPagesTotal) {
@@ -1046,9 +1078,10 @@
         emitSyncEvent("sync-status");
         return;
       }
-      var delay = state.moviesTurbo ? 550 : 1200;
+      var delay = state.moviesTurbo ? 1200 : 1800;
       var pageToFetch = state.moviesNextPage;
       fetchMoviesPage(pageToFetch).then(function (r) {
+        errCount = 0;
         state.moviesNextPage += 1;
         if (r.pages) state.moviesPagesTotal = r.pages;
         var added = mergeMovies(r.items, false);
@@ -1056,9 +1089,11 @@
         if (added > 0) emitSyncEvent("movies");
         setTimeout(nextBatch, delay);
       }).catch(function (err) {
-        if (err && /429/.test(err.message)) {
+        var msg = err ? String(err.message || err) : "";
+        if (/429|Failed to fetch|NetworkError|cooldown/i.test(msg) && errCount < 3) {
+          errCount += 1;
           state.moviesTurbo = false;
-          setTimeout(nextBatch, 20000);
+          setTimeout(nextBatch, 25000);
           return;
         }
         state.moviesSyncing = false;
@@ -1206,6 +1241,7 @@
     if (state.animesSyncing || state.animesNextPage > state.animesPagesTotal) return;
     state.animesSyncing = true;
     emitSyncEvent("sync-status");
+    var errCount = 0;
 
     function nextBatch() {
       if (state.animesNextPage > state.animesPagesTotal) {
@@ -1215,8 +1251,9 @@
         emitSyncEvent("sync-status");
         return;
       }
-      var delay = state.animesTurbo ? 600 : 1250;
+      var delay = state.animesTurbo ? 1200 : 1800;
       fetchAnimePage(state.animesNextPage).then(function (r) {
+        errCount = 0;
         state.animesNextPage += 1;
         if (r.pages) state.animesPagesTotal = r.pages;
         var added = mergeAnimes(r.items, false);
@@ -1224,9 +1261,11 @@
         if (added > 0) emitSyncEvent("animes");
         setTimeout(nextBatch, delay);
       }).catch(function (err) {
-        if (err && /429/.test(err.message)) {
+        var msg = err ? String(err.message || err) : "";
+        if (/429|Failed to fetch|NetworkError|cooldown/i.test(msg) && errCount < 3) {
+          errCount += 1;
           state.animesTurbo = false;
-          setTimeout(nextBatch, 20000);
+          setTimeout(nextBatch, 25000);
           return;
         }
         state.animesSyncing = false;
@@ -1267,13 +1306,69 @@
     });
   }
 
+  function loadStaticCatalogSeed() {
+    return fetch("data/catalog-seed.json", { cache: "default" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("no-seed");
+        return r.json();
+      })
+      .then(function (seed) {
+        if (!seed || typeof seed !== "object") return false;
+        if (seed.genreTotals && typeof seed.genreTotals === "object") {
+          Object.keys(seed.genreTotals).forEach(function (slug) {
+            state.genreTotals[slug] = Number(seed.genreTotals[slug] || 0);
+          });
+          emitSyncEvent("genre-totals");
+        }
+        if (Array.isArray(seed.channels) && seed.channels.length) {
+          state.apiChannels = seed.channels.map(function (c) {
+            return normalizeChannel(c, "OpenPlayer TV");
+          });
+        }
+        if (Array.isArray(seed.movies) && seed.movies.length) {
+          var normMovies = seed.movies.map(function (m) { return normalizeMovie(m, null); });
+          mergeMovies(normMovies, false);
+          if (!state.moviesCurrentYear.length) {
+            state.moviesCurrentYear = normMovies.filter(function (m) {
+              return Number(m.year || 0) >= cfg.CURRENT_YEAR - 1;
+            });
+          }
+          var seedMoviePages = Math.floor(normMovies.length / cfg.PAGE_LIMIT);
+          if (seedMoviePages >= 12 && state.moviesNextPage < 13) state.moviesNextPage = 13;
+        }
+        if (Array.isArray(seed.series) && seed.series.length) {
+          var normSeries = seed.series.map(function (s) { return normalizeSeriesSummary(s, "tv"); });
+          mergeSeries(normSeries, false);
+          if (!state.seriesCurrentYear.length) {
+            state.seriesCurrentYear = normSeries.filter(function (s) {
+              return Number(s.year || 0) >= cfg.CURRENT_YEAR - 1;
+            });
+          }
+          var seedSeriesPages = Math.floor(normSeries.length / cfg.PAGE_LIMIT);
+          if (seedSeriesPages >= 12 && state.seriesNextPage < 13) state.seriesNextPage = 13;
+        }
+        if (Array.isArray(seed.animes) && seed.animes.length) {
+          var normAnimes = seed.animes.map(normalizeAnimeSummary);
+          mergeAnimes(normAnimes, false);
+          var seedAnimePages = Math.floor(normAnimes.length / cfg.PAGE_LIMIT);
+          if (seedAnimePages >= 10 && state.animesNextPage < 11) state.animesNextPage = 11;
+        }
+        if (Array.isArray(seed.novels) && seed.novels.length) {
+          var normNovels = seed.novels.map(normalizeNovelSummary);
+          mergeNovels(normNovels, false);
+          state.novelsNextPage = Math.max(state.novelsNextPage, 4);
+        }
+        return true;
+      })
+      .catch(function () { return false; });
+  }
+
   function initCatalog() {
     detectLocalServer();
-    // Priority 1: Live channels + featured HD so Home autoplays immediately
+    // Priority 1: Live channels + featured HD + instant static seed so everything renders in <150ms without 429 bursts
     var liveBoot = Promise.all([
       fetchIptvCategories(),
       fetchIptvCategoryChannels("featured_hd"),
-      fetchAllApiChannels().then(function (chs) { state.apiChannels = chs; }).catch(function () {}),
       refreshM3UChannels()
     ]).then(function () {
       emitSyncEvent("live-ready");
@@ -1281,6 +1376,7 @@
 
     return Promise.all([
       liveBoot,
+      loadStaticCatalogSeed(),
       store.getAllCachedMovies(),
       store.getAllCachedSeries(),
       store.getMeta("moviesNextPage"),
@@ -1289,50 +1385,56 @@
       store.getMeta("cachedNovels"),
       store.getMeta("animesNextPage")
     ]).then(function (cached) {
-      if (cached[1].length) mergeMovies(cached[1], false);
-      if (cached[2].length) mergeSeries(cached[2], false);
-      if (cached[3]) state.moviesNextPage = Number(cached[3]);
-      if (cached[4]) state.seriesNextPage = Number(cached[4]);
-      if (Array.isArray(cached[5]) && cached[5].length) mergeAnimes(cached[5], false);
-      if (Array.isArray(cached[6]) && cached[6].length) mergeNovels(cached[6], false);
-      if (cached[7]) state.animesNextPage = Number(cached[7]);
+      var hasSeed = !!cached[1];
+      if (cached[2].length) mergeMovies(cached[2], false);
+      if (cached[3].length) mergeSeries(cached[3], false);
+      if (cached[4] && Number(cached[4]) > state.moviesNextPage) state.moviesNextPage = Number(cached[4]);
+      if (cached[5] && Number(cached[5]) > state.seriesNextPage) state.seriesNextPage = Number(cached[5]);
+      if (Array.isArray(cached[6]) && cached[6].length) mergeAnimes(cached[6], false);
+      if (Array.isArray(cached[7]) && cached[7].length) mergeNovels(cached[7], false);
+      if (cached[8] && Number(cached[8]) > state.animesNextPage) state.animesNextPage = Number(cached[8]);
 
       emitSyncEvent("hydrated");
+      emitSyncEvent("movies");
+      emitSyncEvent("series");
+      emitSyncEvent("animes");
+      emitSyncEvent("novels");
+      emitSyncEvent("ready");
 
-      return Promise.all([
-        refreshCurrentYearReleases(),
-        fetchMovieGenresIndex(),
-        fetchMoviesPage(1).then(function (r) {
-          state.moviesPagesTotal = r.pages || state.moviesPagesTotal;
-          mergeMovies(r.items, true);
-        }).catch(function () {}),
-        fetchSeriesPage(1).then(function (r) {
-          state.seriesPagesTotal = r.pages || state.seriesPagesTotal;
-          mergeSeries(r.items, false);
-        }).catch(function () {}),
-        fetchAnimePage(1).then(function (r) {
-          state.animesPagesTotal = r.pages || state.animesPagesTotal;
-          mergeAnimes(r.items, false);
-          emitSyncEvent("animes");
-        }).catch(function () {}),
-        fetchNovelsPage(1).then(function (r) {
-          state.novelsPagesTotal = r.pages || state.novelsPagesTotal;
-          mergeNovels(r.items, false);
-          emitSyncEvent("novels");
-        }).catch(function () {}),
-        refreshAllVodSources()
-      ]).then(function () {
-        if (state.moviesNextPage < 2) state.moviesNextPage = 2;
-        if (state.seriesNextPage < 2) state.seriesNextPage = 2;
-        if (state.animesNextPage < 2) state.animesNextPage = 2;
-        if (state.novelsNextPage < 2) state.novelsNextPage = 2;
-        emitSyncEvent("ready");
-        runNovelsSync();
-        setTimeout(runSeriesBackgroundSync, 400);
-        setTimeout(runAnimesBackgroundSync, 850);
-        runMoviesBackgroundSync();
-        warmBackgroundIptvAndGenres();
-      });
+      // Polite spaced refresh for latest current-year releases (never burst openplayer.sbs on boot)
+      setTimeout(function () {
+        if (!hasSeed || !state.apiChannels.length) {
+          fetchAllApiChannels().then(function (chs) {
+            if (chs && chs.length) {
+              state.apiChannels = chs;
+              emitSyncEvent("channels");
+            }
+          }).catch(function () {});
+        }
+        refreshAllVodSources();
+      }, 1500);
+
+      setTimeout(function () {
+        fetchMoviesPage(1, { year: cfg.CURRENT_YEAR }).then(function (res) {
+          if (res && res.items && res.items.length) {
+            state.moviesCurrentYear = res.items;
+            mergeMovies(res.items, true);
+            emitSyncEvent("releases");
+          }
+        }).catch(function () {});
+      }, 3200);
+
+      setTimeout(function () {
+        fetchSeriesPage(1, { year: cfg.CURRENT_YEAR }).then(function (res) {
+          if (res && res.items && res.items.length) {
+            state.seriesCurrentYear = res.items;
+            mergeSeries(res.items, true);
+            emitSyncEvent("series");
+          }
+        }).catch(function () {});
+      }, 6000);
+
+      return true;
     });
   }
 
@@ -1369,6 +1471,7 @@
     refreshM3UChannels: refreshM3UChannels,
     getAllChannels: getAllChannels,
     boostMoviesSync: boostMoviesSync,
+    boostSeriesSync: boostSeriesSync,
     boostAnimesSync: boostAnimesSync,
     refreshCurrentYearReleases: refreshCurrentYearReleases,
     fetchCustomVodSource: fetchCustomVodSource,

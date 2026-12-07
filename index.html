@@ -2,7 +2,11 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#040714">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Bora Streaming · Smart TV</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="assets/bora_streaming_icon.png">
@@ -76,6 +80,7 @@
       <!-- Global Top Bar with Netflix Expandable Search -->
       <header id="top-bar" class="top-bar">
         <div class="top-bar-left">
+          <img src="assets/bora_streaming_logo.png" alt="Bora Streaming" class="mobile-top-logo">
           <span id="top-bar-title" class="top-bar-title">Bora Streaming · TV en Vivo y Streaming</span>
         </div>
         <div class="top-bar-right">
@@ -369,13 +374,13 @@
 
         <div class="live-shell">
           <!-- Panel 1: Categories -->
-          <div class="live-panel">
+          <div class="live-panel live-panel-cats">
             <div class="live-panel-head" data-i18n="liveCategories">Categorías</div>
             <div id="live-categories-list" class="live-panel-scroll"></div>
           </div>
 
           <!-- Panel 2: Numbered Channels List -->
-          <div class="live-panel">
+          <div class="live-panel live-panel-channels">
             <div class="live-panel-head" data-i18n="liveChannels">Canales</div>
             <div class="live-search-box">
               <input type="text" id="live-search-input" class="tv-input focusable" placeholder="Filtrar canal..." autocomplete="off" spellcheck="false">
@@ -384,7 +389,7 @@
           </div>
 
           <!-- Panel 3: Live 16:9 Mini Player -->
-          <div class="live-panel mini-player-panel">
+          <div class="live-panel mini-player-panel live-panel-player">
             <div class="mini-player-top">
               <div style="display:flex;align-items:center;gap:8px;">
                 <span class="live-pill"><span class="live-pill-dot"></span>EN VIVO</span>
