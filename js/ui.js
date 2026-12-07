@@ -116,7 +116,8 @@
     var st = api.state;
     var syncing = st.moviesSyncing || st.seriesSyncing || st.animesSyncing || st.novelsSyncing;
     dot.classList.toggle("is-syncing", syncing);
-    txt.textContent = "Indexado: " + st.movies.length + " pelis · " + st.series.length + " series · " + st.animes.length + " anime · " + st.novels.length + " novelas";
+    var prefix = (!syncing && st.movies.length >= 5000) ? "Catálogo listo: " : "Indexado: ";
+    txt.textContent = prefix + st.movies.length + " pelis · " + st.series.length + " series · " + st.animes.length + " anime · " + st.novels.length + " novelas";
   }
 
   function formatTypeLabel(item) {
