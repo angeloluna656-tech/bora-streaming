@@ -834,6 +834,9 @@
     if (global.OpenPlayerNav && global.OpenPlayerNav.rememberOpener) {
       global.OpenPlayerNav.rememberOpener();
     }
+    if (document.activeElement && document.activeElement.blur) {
+      document.activeElement.blur();
+    }
 
     var totals = api.state.genreTotals || {};
     var entries = [
@@ -885,7 +888,13 @@
 
     modal.classList.add("is-open");
     var first = grid.querySelector(".cat-modal-btn");
-    if (first && global.OpenPlayerNav) global.OpenPlayerNav.setFocus(first);
+    if (first && global.OpenPlayerNav) {
+      setTimeout(function () {
+        if (modal.classList.contains("is-open") && global.OpenPlayerNav) {
+          global.OpenPlayerNav.setFocus(first);
+        }
+      }, 80);
+    }
   }
 
   function openSurprisePick() {
@@ -1588,6 +1597,9 @@
     if (global.OpenPlayerNav && global.OpenPlayerNav.rememberOpener) {
       global.OpenPlayerNav.rememberOpener();
     }
+    if (document.activeElement && document.activeElement.blur) {
+      document.activeElement.blur();
+    }
     uiState.detailItem = item;
     uiState.detailSeriesData = null;
 
@@ -1685,7 +1697,11 @@
       };
     }
 
-    if (global.OpenPlayerNav) global.OpenPlayerNav.setFocus(playBtn);
+    setTimeout(function () {
+      if (modal.classList.contains("is-open") && global.OpenPlayerNav) {
+        global.OpenPlayerNav.setFocus(playBtn);
+      }
+    }, 80);
   }
 
   /* --- Family Profiles Switcher & Voice Search --------------------------- */
@@ -1695,6 +1711,9 @@
     if (!modal || !grid) return;
     if (global.OpenPlayerNav && global.OpenPlayerNav.rememberOpener) {
       global.OpenPlayerNav.rememberOpener();
+    }
+    if (document.activeElement && document.activeElement.blur) {
+      document.activeElement.blur();
     }
 
     var profiles = store.getProfiles();
@@ -1723,7 +1742,13 @@
 
     modal.classList.add("is-open");
     var first = grid.querySelector(".profile-card");
-    if (first && global.OpenPlayerNav) global.OpenPlayerNav.setFocus(first);
+    if (first && global.OpenPlayerNav) {
+      setTimeout(function () {
+        if (modal.classList.contains("is-open") && global.OpenPlayerNav) {
+          global.OpenPlayerNav.setFocus(first);
+        }
+      }, 80);
+    }
   }
 
   function applyVoiceQuery(text) {

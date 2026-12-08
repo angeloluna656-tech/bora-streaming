@@ -5,6 +5,8 @@
   var previewTimer = null;
   var lastContentFocusByView = Object.create(null);
   var lastOpenerEl = null;
+  var lastOkTime = 0;
+  var suppressOkKeyupUntil = 0;
 
   function isTextInput(el) {
     if (!el) return false;
@@ -768,13 +770,36 @@
       }
 
       if (isOkKey(key, code)) {
+        if (ev.repeat) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
+        var now = Date.now();
+        if (now - lastOkTime < 180) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
+        lastOkTime = now;
+        suppressOkKeyupUntil = now + 260;
         var cur = document.activeElement;
         if (cur && cur.classList && cur.classList.contains("focusable") && cur.tagName !== "INPUT") {
           ev.preventDefault();
+          ev.stopPropagation();
           cur.click();
         }
       }
     });
+
+    document.addEventListener("keyup", function (ev) {
+      var key = ev.key;
+      var code = ev.keyCode || ev.which;
+      if (!isTextInput(ev.target) && isOkKey(key, code) && Date.now() < suppressOkKeyupUntil) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }, true);
   }
 
   global.OpenPlayerAndroidBack = function () {
