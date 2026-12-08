@@ -114,13 +114,14 @@
     var urls = [];
     var isLow = false;
     try { isLow = !!store.getSettings().lowPowerMode; } catch (_) {}
+    var useApkImgCache = !!(global.__OPENPLAYER_APK__ || hasLocalProxy());
     if (item && typeof item === "object") {
       fields.forEach(function (f) {
         var val = item[f];
         if (typeof val === "string") {
           var norm = normalizeImageUrl(val, base);
-          if (isLow && norm && norm.indexOf("https://image.tmdb.org/t/p/w500/") === 0) {
-            norm = norm.replace("/t/p/w500/", "/t/p/w342/");
+          if (isLow && norm && (f === "img" || f === "poster" || f === "poster_path" || f === "thumb" || f === "thumbnail")) {
+            norm = norm.replace("/t/p/w500/", "/t/p/w185/").replace("/t/p/w342/", "/t/p/w185/");
           }
           if (norm && urls.indexOf(norm) === -1) urls.push(norm);
         }
@@ -128,6 +129,9 @@
     }
     var expanded = [];
     urls.forEach(function (u) {
+      if (useApkImgCache && /^https?:\/\//i.test(u)) {
+        expanded.push("/img-cache?u=" + encodeURIComponent(u));
+      }
       expanded.push(u);
       if (!isLow && /^https?:\/\//i.test(u) && u.indexOf("wsrv.nl") === -1) {
         expanded.push("https://wsrv.nl/?url=" + encodeURIComponent(u) + "&w=500&output=webp");

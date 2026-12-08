@@ -809,6 +809,9 @@
       e.osdBottom.classList.toggle("hidden", !isSeries);
       e.seekTrack.parentElement.classList.add("hidden");
       e.btnPlayPause.classList.add("hidden");
+      if (e.btnAudio) e.btnAudio.classList.add("hidden");
+      if (e.btnCC) e.btnCC.classList.add("hidden");
+      if (e.btnAspect) e.btnAspect.classList.add("hidden");
       e.iframe.onload = function () {
         if (loadTok !== embedLoadToken) return;
         try { e.iframe.focus(); } catch (_) {}
@@ -829,6 +832,9 @@
       e.osdBottom.classList.toggle("hidden", isChannel);
       e.seekTrack.parentElement.classList.toggle("hidden", isChannel);
       e.btnPlayPause.classList.toggle("hidden", isChannel);
+      if (e.btnAudio) e.btnAudio.classList.remove("hidden");
+      if (e.btnCC) e.btnCC.classList.remove("hidden");
+      if (e.btnAspect) e.btnAspect.classList.remove("hidden");
       e.video.muted = false;
 
       if (kind === "hls") {
@@ -1348,6 +1354,7 @@
     isIframeMode: function () {
       return !!(currentSession && currentSession.mode === "iframe");
     },
+    decorateEmbedUrl: decorateEmbedUrl,
     playEpisodeStep: playEpisodeStep,
     zapChannel: zapChannel,
     jumpToPreviousChannel: jumpToPreviousChannel,

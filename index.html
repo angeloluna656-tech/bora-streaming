@@ -10,8 +10,8 @@
   <title>Bora Streaming · Smart TV</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="assets/bora_streaming_icon.png">
-  <link rel="stylesheet" href="css/theme.css?v=2.9.0">
-  <link rel="stylesheet" href="css/components.css?v=2.9.0">
+  <link rel="stylesheet" href="css/theme.css?v=3.0.0">
+  <link rel="stylesheet" href="css/components.css?v=3.0.0">
 </head>
 <body>
   <!-- Splash Screen -->
@@ -473,10 +473,12 @@
               <label class="field-label" for="set-cors-proxy">Proxy CORS opcional (vacío = automático)</label>
               <input type="text" id="set-cors-proxy" class="tv-input focusable" placeholder="http://127.0.0.1:8085/proxy?url=">
             </div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
               <button type="button" id="set-save-api-btn" class="btn-primary focusable">Guardar API</button>
               <button type="button" id="set-clear-cache-btn" class="btn-secondary focusable">Reiniciar caché catálogo</button>
+              <button type="button" id="set-clear-img-cache-btn" class="btn-secondary focusable">Vaciar caché de carátulas</button>
             </div>
+            <div id="set-img-cache-status" style="font-size:12px;color:var(--muted);">Caché offline de carátulas: hasta 50 MB activos</div>
             <div class="field-group">
               <span class="field-label">Dirección para abrir desde el navegador de tu Smart TV (misma red Wi-Fi):</span>
               <div id="set-lan-urls" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -507,7 +509,7 @@
           </div>
 
           <div class="settings-card">
-            <h3>Puntajes, Sinopsis, Perfiles y Actualizaciones (v2.3.0)</h3>
+            <h3>Puntajes, Sinopsis, Perfiles y Caché TV (v3.0.0)</h3>
             <p style="margin:0;color:var(--muted);font-size:12.5px;">Por defecto usa IMDb + Wikipedia ES gratis sin clave. Opcionalmente puedes pegar tu clave TMDB para sinopsis 100% oficiales por ID.</p>
             <div class="field-group">
               <label class="field-label" for="set-tmdb-key">Clave API TMDB opcional</label>
@@ -549,21 +551,24 @@
     </main>
   </div>
 
-  <!-- DETAIL MODAL (Netflix-Style Full-Bleed Hero + 2-Col Metadata + Episodes/Similar) -->
+  <!-- DETAIL MODAL (Netflix-Style + Inline 1-Click Web Player + Episodes/Similar) -->
   <div id="modal-detail" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-box nf-detail-box">
       <button type="button" id="detail-close-btn" class="modal-close-btn nf-close-btn focusable" aria-label="Cerrar"></button>
       <div id="detail-hero-bg" class="nf-detail-hero">
         <div class="nf-detail-hero-scrim"></div>
-        <div class="nf-hero-content">
+        <iframe id="detail-embed-iframe" class="nf-embed-iframe hidden" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer" tabindex="0"></iframe>
+      </div>
+      <div class="nf-hero-header">
+        <div class="nf-hero-title-wrap">
           <div id="detail-type-kicker" class="nf-type-kicker"></div>
           <h2 id="detail-title" class="nf-detail-title"></h2>
-          <div class="nf-detail-actions">
-            <button type="button" id="detail-play-btn" class="nf-btn-play focusable">Reproducir</button>
-            <button type="button" id="detail-fav-btn" class="nf-circle-btn focusable" aria-label="Mi Lista" title="Mi Lista"></button>
-            <button type="button" id="detail-trailer-btn" class="nf-pill-btn focusable hidden">Ver Tráiler</button>
-            <button type="button" id="detail-subs-btn" class="nf-pill-btn focusable">CC</button>
-          </div>
+        </div>
+        <div class="nf-detail-actions">
+          <button type="button" id="detail-play-btn" class="nf-btn-play focusable">Reproducir</button>
+          <button type="button" id="detail-fav-btn" class="nf-circle-btn focusable" aria-label="Mi Lista" title="Mi Lista"></button>
+          <button type="button" id="detail-trailer-btn" class="nf-pill-btn focusable hidden">Ver Tráiler</button>
+          <button type="button" id="detail-subs-btn" class="nf-pill-btn focusable">CC</button>
         </div>
       </div>
 
@@ -749,14 +754,14 @@
 
   <div id="toast-container" class="toast-container"></div>
 
-  <script src="js/polyfills.js?v=2.9.0"></script>
+  <script src="js/polyfills.js?v=3.0.0"></script>
   <script src="vendor/hls.min.js"></script>
   <script src="vendor/mpegts.js"></script>
-  <script src="js/config.js?v=2.9.0"></script>
-  <script src="js/storage.js?v=2.9.0"></script>
-  <script src="js/api.js?v=2.9.0"></script>
-  <script src="js/player.js?v=2.9.0"></script>
-  <script src="js/navigation.js?v=2.9.0"></script>
-  <script src="js/ui.js?v=2.9.0"></script>
+  <script src="js/config.js?v=3.0.0"></script>
+  <script src="js/storage.js?v=3.0.0"></script>
+  <script src="js/api.js?v=3.0.0"></script>
+  <script src="js/player.js?v=3.0.0"></script>
+  <script src="js/navigation.js?v=3.0.0"></script>
+  <script src="js/ui.js?v=3.0.0"></script>
 </body>
 </html>

@@ -735,6 +735,20 @@ body.low-power-mode .rail-section {
   contain: layout style;
 }
 
+body.low-power-mode .rail-section {
+  content-visibility: auto;
+  contain-intrinsic-size: 270px;
+}
+
+body.low-power-mode .poster-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 142px 213px;
+}
+
+body.low-power-mode .poster-grid {
+  contain: layout style;
+}
+
 body.low-power-mode .poster-card:hover,
 body.low-power-mode .poster-card.is-focused,
 body.low-power-mode .poster-card:focus,

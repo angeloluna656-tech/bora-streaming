@@ -7,6 +7,7 @@
   var lastOpenerEl = null;
   var lastOkTime = 0;
   var suppressOkKeyupUntil = 0;
+  var lastDirMoveTime = 0;
 
   function isTextInput(el) {
     if (!el) return false;
@@ -789,6 +790,11 @@
 
       if (dir) {
         ev.preventDefault();
+        var dirNow = Date.now();
+        if (ev.repeat && (dirNow - lastDirMoveTime < 65)) {
+          return;
+        }
+        lastDirMoveTime = dirNow;
         moveSpatial(dir);
         return;
       }

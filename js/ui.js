@@ -184,7 +184,12 @@
     typeTag.textContent = formatTypeLabel(item);
     topBadges.appendChild(typeTag);
 
-    if (item.year) {
+    if (opts.progressPercent) {
+      var cont = document.createElement("span");
+      cont.className = "poster-year-badge";
+      cont.textContent = "Continuar";
+      topBadges.appendChild(cont);
+    } else if (item.year) {
       var y = document.createElement("span");
       y.className = "poster-year-badge";
       y.textContent = String(item.year);
@@ -1513,15 +1518,55 @@
     hist.forEach(function (h) { histGrid.appendChild(createPosterCard(h, { progressPercent: h.percent || 15 })); });
   }
 
-  /* --- Detail Modal (IMDb Score + Spanish Synopsis + Trailer + Seasons) -- */
+  /* --- Detail Modal (Netflix + Inline 1-Click Web Player + Seasons) --- */
+  function isApkRuntime() {
+    return !!(global.__OPENPLAYER_APK__ || (global.OpenPlayerAndroid && typeof global.OpenPlayerAndroid.triggerEmbedAutoPlay === "function"));
+  }
+
+  function loadDetailInlineEmbed(rawUrl) {
+    var modal = document.getElementById("modal-detail");
+    var iframe = document.getElementById("detail-embed-iframe");
+    var subsBtn = document.getElementById("detail-subs-btn");
+    if (!modal || !iframe || !rawUrl) return;
+    var box = modal.querySelector(".nf-detail-box");
+    var finalUrl = (eng && typeof eng.decorateEmbedUrl === "function") ? eng.decorateEmbedUrl(rawUrl) : rawUrl;
+    uiState.detailActiveEmbedUrl = finalUrl;
+    if (eng && typeof eng.stopHomeLivePlayer === "function") eng.stopHomeLivePlayer();
+    if (eng && typeof eng.stopMiniPlayer === "function") eng.stopMiniPlayer();
+    if (box) box.classList.add("is-inline-embed");
+    iframe.classList.remove("hidden");
+    iframe.src = finalUrl;
+    if (subsBtn) subsBtn.classList.add("hidden");
+  }
+
+  function clearDetailInlineEmbed() {
+    var modal = document.getElementById("modal-detail");
+    var iframe = document.getElementById("detail-embed-iframe");
+    var subsBtn = document.getElementById("detail-subs-btn");
+    uiState.detailActiveEmbedUrl = "";
+    if (iframe) {
+      iframe.src = "about:blank";
+      iframe.classList.add("hidden");
+    }
+    if (modal) {
+      var box = modal.querySelector(".nf-detail-box");
+      if (box) box.classList.remove("is-inline-embed");
+    }
+    if (subsBtn) subsBtn.classList.remove("hidden");
+  }
+
   function closeDetailModal() {
     var modal = document.getElementById("modal-detail");
     var tBox = document.getElementById("detail-trailer-box");
+    clearDetailInlineEmbed();
     if (tBox) {
       tBox.innerHTML = "";
       tBox.classList.add("hidden");
     }
     if (modal) modal.classList.remove("is-open");
+    if (uiState.activeView === "home") renderHomeView();
+    if (uiState.activeView === "mylist") renderMyListView();
+    resumeActiveLiveView();
     if (global.OpenPlayerNav && global.OpenPlayerNav.restoreOpenerFocus) {
       global.OpenPlayerNav.restoreOpenerFocus();
     }
@@ -1693,7 +1738,18 @@
               trailerBox.innerHTML = "";
               trailerBox.classList.add("hidden");
               trailerBtn.textContent = "Ver Tráiler";
+              if (!isApkRuntime() && uiState.detailActiveEmbedUrl) {
+                var iframeRestore = document.getElementById("detail-embed-iframe");
+                if (iframeRestore) {
+                  iframeRestore.classList.remove("hidden");
+                  iframeRestore.src = uiState.detailActiveEmbedUrl;
+                }
+              }
               return;
+            }
+            var iframeCur = document.getElementById("detail-embed-iframe");
+            if (iframeCur && !iframeCur.classList.contains("hidden")) {
+              iframeCur.src = "about:blank";
             }
             var ytId = encodeURIComponent(meta.trailerYoutubeId);
             trailerBox.innerHTML = '<iframe src="https://www.youtube.com/embed/' + ytId + '?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
@@ -1716,6 +1772,7 @@
     if (document.activeElement && document.activeElement.blur) {
       document.activeElement.blur();
     }
+    clearDetailInlineEmbed();
     uiState.detailItem = item;
     uiState.detailSeriesData = null;
 
@@ -1805,7 +1862,27 @@
           resumeEp = detail.seasons[0].episodes[0];
         }
         if (resumeEp) {
-          playBtn.innerHTML = cfg.ICONS.play + "<span>" + (lastHist ? ("Continuar T" + resumeEp.season + " E" + resumeEp.episode) : ("Reproducir T" + resumeEp.season + " E" + resumeEp.episode)) + "</span>";
+          var canInlineSeries = !isApkRuntime() && !!resumeEp.embed;
+          if (canInlineSeries) {
+            if (kicker) kicker.textContent = "T" + resumeEp.season + " · E" + resumeEp.episode + " · " + (resumeEp.name || formatTypeLabel(item));
+            store.markEpisodeWatched(detail.id, resumeEp.season, resumeEp.episode);
+            store.saveWatchProgress({
+              id: detail.id,
+              kind: detail.kind || item.kind || "tv",
+              name: detail.name || item.name,
+              img: detail.img || item.img,
+              year: detail.year || item.year,
+              embed: resumeEp.embed,
+              season: resumeEp.season,
+              episode: resumeEp.episode,
+              episodeName: resumeEp.name || "",
+              percent: 15
+            });
+            loadDetailInlineEmbed(resumeEp.embed);
+            playBtn.innerHTML = cfg.ICONS.fullscreen + "<span>Modo Cine</span>";
+          } else {
+            playBtn.innerHTML = cfg.ICONS.play + "<span>" + (lastHist ? ("Continuar T" + resumeEp.season + " E" + resumeEp.episode) : ("Reproducir T" + resumeEp.season + " E" + resumeEp.episode)) + "</span>";
+          }
           playBtn.onclick = function () {
             closeDetailModal();
             eng.openEpisode(detail, resumeEp);
@@ -1817,7 +1894,21 @@
     } else {
       seasonsWrap.classList.add("hidden");
       renderSimilarTitles(item);
-      playBtn.innerHTML = cfg.ICONS.play + "<span>" + t("playNow") + "</span>";
+      if (!isApkRuntime() && item.embed) {
+        loadDetailInlineEmbed(item.embed);
+        store.saveWatchProgress({
+          id: item.id,
+          kind: "movie",
+          name: item.name,
+          img: item.img,
+          year: item.year,
+          embed: item.embed,
+          percent: 15
+        });
+        playBtn.innerHTML = cfg.ICONS.fullscreen + "<span>Modo Cine</span>";
+      } else {
+        playBtn.innerHTML = cfg.ICONS.play + "<span>" + t("playNow") + "</span>";
+      }
       playBtn.onclick = function () {
         closeDetailModal();
         eng.openMovie(item);
@@ -1969,6 +2060,38 @@
       card.querySelector(".nf-ep-title").textContent = ep.name || ("Episodio " + (ep.episode || (idx + 1)));
       api.attachImageWithFallback(card.querySelector("img"), { name: ep.name, img: ep.img || detail.img, kind: "tv" });
       card.onclick = function () {
+        if (!isApkRuntime() && ep.embed) {
+          store.markEpisodeWatched(detail.id, ep.season, ep.episode);
+          store.saveWatchProgress({
+            id: detail.id,
+            kind: detail.kind || "tv",
+            name: detail.name,
+            img: detail.img,
+            year: detail.year,
+            embed: ep.embed,
+            season: ep.season,
+            episode: ep.episode,
+            episodeName: ep.name || "",
+            percent: 15
+          });
+          var kicker = document.getElementById("detail-type-kicker");
+          if (kicker) kicker.textContent = "T" + ep.season + " · E" + ep.episode + " · " + (ep.name || "");
+          var playBtn = document.getElementById("detail-play-btn");
+          if (playBtn) {
+            playBtn.innerHTML = cfg.ICONS.fullscreen + "<span>Modo Cine</span>";
+            playBtn.onclick = function () {
+              closeDetailModal();
+              eng.openEpisode(detail, ep);
+            };
+          }
+          loadDetailInlineEmbed(ep.embed);
+          renderModalSeasons(detail, ep.season);
+          var modalEl = document.getElementById("modal-detail");
+          var box = modalEl && modalEl.querySelector(".nf-detail-box");
+          if (box) box.scrollTop = 0;
+          return;
+        }
+        clearDetailInlineEmbed();
         document.getElementById("modal-detail").classList.remove("is-open");
         eng.openEpisode(detail, ep);
       };
@@ -2132,6 +2255,30 @@
       });
     }
     renderVodSourcesList();
+    refreshImageCacheStatus();
+  }
+
+  function refreshImageCacheStatus() {
+    var statusEl = document.getElementById("set-img-cache-status");
+    if (!statusEl) return;
+    if (global.__OPENPLAYER_APK__ || api.hasLocalProxy()) {
+      fetch("/api/cache-stats", { cache: "no-store" })
+        .then(function (r) { return r.json(); })
+        .then(function (info) {
+          if (info && info.ok) {
+            var mb = ((Number(info.bytes || 0)) / (1024 * 1024)).toFixed(1);
+            statusEl.textContent = "Caché offline TV activo: " + info.files + " carátulas guardadas (" + mb + " MB / 50.0 MB)";
+          }
+        })
+        .catch(function () {});
+    } else if (global.caches && typeof global.caches.open === "function") {
+      global.caches.open("bora-posters-v1")
+        .then(function (cache) { return cache.keys(); })
+        .then(function (keys) {
+          statusEl.textContent = "Caché Service Worker activo: " + keys.length + " carátulas guardadas offline (límite ~50 MB / 1.800 pósters)";
+        })
+        .catch(function () {});
+    }
   }
 
   function renderVodSourcesList() {
@@ -2477,6 +2624,13 @@
       closeDetail.onclick = closeDetailModal;
     }
 
+    var detailOverlay = document.getElementById("modal-detail");
+    if (detailOverlay) {
+      detailOverlay.addEventListener("click", function (ev) {
+        if (ev.target === detailOverlay) closeDetailModal();
+      });
+    }
+
     var detailSubsBtn = document.getElementById("detail-subs-btn");
     if (detailSubsBtn) {
       detailSubsBtn.textContent = "CC: " + (store.getSettings().subtitlesEnabled ? "ON" : "OFF");
@@ -2691,6 +2845,28 @@
         });
       };
     }
+    var clearImgCacheBtn = document.getElementById("set-clear-img-cache-btn");
+    if (clearImgCacheBtn) {
+      clearImgCacheBtn.onclick = function () {
+        if (global.__OPENPLAYER_APK__ || api.hasLocalProxy()) {
+          fetch("/api/cache-clear", { cache: "no-store" })
+            .then(function () {
+              refreshImageCacheStatus();
+              showToast("Caché offline de carátulas vaciado", "success");
+            })
+            .catch(function () {
+              showToast("No se pudo limpiar el caché", "error");
+            });
+          return;
+        }
+        if (global.caches && typeof global.caches.delete === "function") {
+          global.caches.delete("bora-posters-v1").then(function () {
+            refreshImageCacheStatus();
+            showToast("Caché Service Worker de carátulas vaciado", "success");
+          });
+        }
+      };
+    }
   }
 
   function startClock() {
@@ -2718,26 +2894,62 @@
     if (!vp) return;
     vp.addEventListener("scroll", function () {
       if (uiState.activeView !== "home" || !isLowPowerMode()) return;
-      var hv = document.getElementById("home-live-video");
-      if (!hv || hv.classList.contains("hidden")) return;
-      if (vp.scrollTop > 380) {
-        if (!hv.paused) {
-          try {
-            hv.pause();
-            homePausedByScroll = true;
-          } catch (_) {}
+      if (vp.scrollTop > 300) {
+        if (!homePausedByScroll) {
+          homePausedByScroll = true;
+          eng.stopHomeLivePlayer();
         }
-      } else if (vp.scrollTop < 120 && homePausedByScroll) {
+      } else if (vp.scrollTop < 100 && homePausedByScroll) {
         homePausedByScroll = false;
-        try {
-          var p = hv.play();
-          if (p && typeof p.catch === "function") p.catch(function () {});
-        } catch (_) {}
+        var ch = uiState.homeChannels && uiState.homeChannels[uiState.homeChannelIdx];
+        if (ch) playHomeChannelDirect(ch);
       }
     }, { passive: true });
   }
 
+  function registerServiceWorker() {
+    if (!global.navigator || !global.navigator.serviceWorker) return;
+    var loc = global.location;
+    if (!loc) return;
+    if (loc.hostname === "127.0.0.1" && global.__OPENPLAYER_APK__) return;
+    if (loc.protocol !== "https:" && loc.hostname !== "localhost") return;
+    global.navigator.serviceWorker.register("./sw.js").catch(function () {});
+  }
+
+  function prewarmTopPosters() {
+    var pool = [];
+    if (Array.isArray(api.state.popularMovies)) pool = pool.concat(api.state.popularMovies.slice(0, 20));
+    if (Array.isArray(api.state.movies)) pool = pool.concat(api.state.movies.slice(0, 25));
+    if (Array.isArray(api.state.series)) pool = pool.concat(api.state.series.slice(0, 15));
+    var seen = Object.create(null);
+    var urls = [];
+    var isLow = isLowPowerMode();
+    var useApkCache = !!(global.__OPENPLAYER_APK__ || api.hasLocalProxy());
+    for (var i = 0; i < pool.length && urls.length < 60; i++) {
+      var it = pool[i];
+      if (!it || !it.img || seen[it.img]) continue;
+      seen[it.img] = true;
+      var u = it.img;
+      if (/^https?:\/\//i.test(u)) {
+        if (isLow) u = u.replace("/t/p/w500/", "/t/p/w185/").replace("/t/p/w342/", "/t/p/w185/");
+        urls.push(useApkCache ? ("/img-cache?u=" + encodeURIComponent(u)) : u);
+      }
+    }
+    var idx = 0;
+    function step() {
+      if (idx >= urls.length) return;
+      for (var b = 0; b < 2 && idx < urls.length; b++, idx++) {
+        var img = new Image();
+        img.referrerPolicy = "no-referrer";
+        img.src = urls[idx];
+      }
+      if (idx < urls.length) setTimeout(step, 350);
+    }
+    if (urls.length) step();
+  }
+
   function init() {
+    registerServiceWorker();
     applyUiLanguage();
     applyLowPowerMode();
     if (isLowPowerMode()) {
@@ -2800,6 +3012,8 @@
       var splash = document.getElementById("splash-screen");
       if (splash) splash.classList.add("is-done");
     }, 1800);
+
+    setTimeout(prewarmTopPosters, 3500);
   }
 
   document.addEventListener("DOMContentLoaded", init);
