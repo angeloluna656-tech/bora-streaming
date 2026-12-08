@@ -34,27 +34,48 @@
     return document.getElementById("app-shell") || document.body;
   }
 
+  var previewTimer = null;
+
+  function isLowPowerActive() {
+    return !!(document.body && document.body.classList.contains("low-power-mode"));
+  }
+
   function getVisibleFocusables(root) {
-    var nodes = Array.prototype.slice.call(root.querySelectorAll(".focusable"));
-    return nodes.filter(function (el) {
-      if (el.disabled || el.classList.contains("hidden")) return false;
+    var selector = (root && root.id === "app-shell")
+      ? ".sidebar .focusable, .top-bar .focusable, .view-section.is-active .focusable"
+      : ".focusable";
+    var nodes = Array.prototype.slice.call(root.querySelectorAll(selector));
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.disabled || el.classList.contains("hidden")) continue;
       var rect = el.getBoundingClientRect();
-      return rect.width > 0 && rect.height > 0;
-    });
+      if (rect.width > 0 && rect.height > 0) {
+        out.push({ el: el, rect: rect });
+      }
+    }
+    return out;
   }
 
   function setFocus(el) {
     if (!el) return;
     document.querySelectorAll(".is-focused").forEach(function (n) { n.classList.remove("is-focused"); });
     el.classList.add("is-focused");
+    var smooth = !isLowPowerActive();
     try {
-      el.focus({ preventScroll: false });
-      el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+      el.focus({ preventScroll: !smooth });
+      el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "nearest", inline: "nearest" });
     } catch (_) {
       try { el.focus(); } catch (__) {}
     }
     if (el.dataset && el.dataset.previewId && global.OpenPlayerUI) {
-      global.OpenPlayerUI.updatePreviewFromCard(el);
+      clearTimeout(previewTimer);
+      var targetEl = el;
+      previewTimer = setTimeout(function () {
+        if (document.activeElement === targetEl || targetEl.classList.contains("is-focused")) {
+          global.OpenPlayerUI.updatePreviewFromCard(targetEl);
+        }
+      }, smooth ? 60 : 180);
     }
   }
 
@@ -64,21 +85,29 @@
     if (!candidates.length) return;
 
     var current = document.activeElement;
-    if (!current || candidates.indexOf(current) === -1) {
-      setFocus(candidates[0]);
+    var curEntry = null;
+    for (var i = 0; i < candidates.length; i++) {
+      if (candidates[i].el === current) {
+        curEntry = candidates[i];
+        break;
+      }
+    }
+    if (!curEntry) {
+      setFocus(candidates[0].el);
       return;
     }
 
-    var curRect = current.getBoundingClientRect();
+    var curRect = curEntry.rect;
     var cx = curRect.left + curRect.width / 2;
     var cy = curRect.top + curRect.height / 2;
 
     var best = null;
     var bestScore = Infinity;
 
-    candidates.forEach(function (cand) {
-      if (cand === current) return;
-      var r = cand.getBoundingClientRect();
+    for (var j = 0; j < candidates.length; j++) {
+      var item = candidates[j];
+      if (item.el === current) continue;
+      var r = item.rect;
       var tx = r.left + r.width / 2;
       var ty = r.top + r.height / 2;
       var dx = tx - cx;
@@ -98,13 +127,13 @@
         valid = true; primary = -dy; secondary = Math.abs(dx);
       }
 
-      if (!valid) return;
+      if (!valid) continue;
       var score = primary + secondary * 2.4;
       if (score < bestScore) {
         bestScore = score;
-        best = cand;
+        best = item.el;
       }
-    });
+    }
 
     if (best) {
       setFocus(best);
@@ -182,7 +211,7 @@
       return;
     }
     var list = getVisibleFocusables(root);
-    if (list.length) setFocus(list[0]);
+    if (list.length) setFocus(list[0].el);
   }
 
   function installGoogleTvHistoryGuard() {

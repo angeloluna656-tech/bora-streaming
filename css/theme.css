@@ -679,7 +679,7 @@ button {
 }
 
 /* ==========================================================================
-   Low-Power Mode (Windows 7 sin GPU dedicada / Google TV básico)
+   Low-Power Mode (Google TV / Smart TV 60 FPS / Windows 7 sin GPU)
    ========================================================================== */
 body.low-power-mode *,
 body.low-power-mode *::before,
@@ -688,7 +688,8 @@ body.low-power-mode *::after {
   -webkit-backdrop-filter: none !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
-  transition-duration: 0.08s !important;
+  animation: none !important;
+  transition: none !important;
 }
 
 body.low-power-mode .sidebar,
@@ -701,8 +702,57 @@ body.low-power-mode .toast-item {
 
 body.low-power-mode .poster-card,
 body.low-power-mode .hub-card,
-body.low-power-mode .home-live-player-box {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
+body.low-power-mode .home-live-player-box,
+body.low-power-mode .live-panel,
+body.low-power-mode .preview-panel {
+  box-shadow: none !important;
+  contain: layout style paint;
+}
+
+body.low-power-mode .channel-row,
+body.low-power-mode .rail-section {
+  contain: layout style;
+}
+
+body.low-power-mode .poster-card:hover,
+body.low-power-mode .poster-card.is-focused,
+body.low-power-mode .poster-card:focus,
+body.low-power-mode .hub-card:hover,
+body.low-power-mode .hub-card.is-focused,
+body.low-power-mode .hub-card:focus,
+body.low-power-mode .btn-primary:hover,
+body.low-power-mode .btn-primary.is-focused,
+body.low-power-mode .btn-primary:focus,
+body.low-power-mode .btn-secondary:hover,
+body.low-power-mode .btn-secondary.is-focused,
+body.low-power-mode .btn-secondary:focus,
+body.low-power-mode .chip-btn:hover,
+body.low-power-mode .chip-btn.is-focused,
+body.low-power-mode .chip-btn:focus {
+  transform: none !important;
+  box-shadow: none !important;
+  border-color: #ffffff !important;
+}
+
+body.low-power-mode .poster-card.is-focused,
+body.low-power-mode .poster-card:focus {
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+body.low-power-mode .hero-backdrop {
+  filter: none !important;
+  opacity: 0.45;
+  transform: none !important;
+}
+
+body.low-power-mode .poster-img {
+  opacity: 1 !important;
+}
+
+body.low-power-mode .rail-track,
+body.low-power-mode .main-viewport {
+  scroll-behavior: auto !important;
 }
 
 /* ==========================================================================

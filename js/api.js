@@ -112,11 +112,16 @@
     var base = apiBase || cfg.DEFAULT_API_BASE;
     var fields = ["img", "poster", "poster_path", "backdrop", "backdrop_path", "cover", "logo", "image", "thumb", "thumbnail"];
     var urls = [];
+    var isLow = false;
+    try { isLow = !!store.getSettings().lowPowerMode; } catch (_) {}
     if (item && typeof item === "object") {
       fields.forEach(function (f) {
         var val = item[f];
         if (typeof val === "string") {
           var norm = normalizeImageUrl(val, base);
+          if (isLow && norm && norm.indexOf("https://image.tmdb.org/t/p/w500/") === 0) {
+            norm = norm.replace("/t/p/w500/", "/t/p/w342/");
+          }
           if (norm && urls.indexOf(norm) === -1) urls.push(norm);
         }
       });
@@ -124,7 +129,7 @@
     var expanded = [];
     urls.forEach(function (u) {
       expanded.push(u);
-      if (/^https?:\/\//i.test(u) && u.indexOf("wsrv.nl") === -1) {
+      if (!isLow && /^https?:\/\//i.test(u) && u.indexOf("wsrv.nl") === -1) {
         expanded.push("https://wsrv.nl/?url=" + encodeURIComponent(u) + "&w=500&output=webp");
       }
     });
@@ -136,10 +141,17 @@
     if (!imgEl) return;
     var candidates = extractImageCandidates(item);
     var idx = 0;
+    var isLow = false;
+    try { isLow = !!store.getSettings().lowPowerMode; } catch (_) {}
     imgEl.referrerPolicy = "no-referrer";
     imgEl.loading = "lazy";
-    imgEl.classList.remove("is-loaded");
-    if (imgEl.parentElement) imgEl.parentElement.classList.add("is-shimmer");
+    imgEl.decoding = "async";
+    if (!isLow) {
+      imgEl.classList.remove("is-loaded");
+      if (imgEl.parentElement) imgEl.parentElement.classList.add("is-shimmer");
+    } else {
+      imgEl.classList.add("is-loaded");
+    }
 
     imgEl.onload = function () {
       imgEl.classList.add("is-loaded");

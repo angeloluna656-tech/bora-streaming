@@ -52,6 +52,23 @@
   var animeObserver = null;
   var remoteSearchTimer = null;
   var previewMetaTimer = null;
+  var homeRenderTimer = null;
+  var homePausedByScroll = false;
+
+  function isLowPowerMode() {
+    try {
+      return !!store.getSettings().lowPowerMode;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function scheduleHomeRender() {
+    clearTimeout(homeRenderTimer);
+    homeRenderTimer = setTimeout(function () {
+      if (uiState.activeView === "home") renderHomeView();
+    }, 90);
+  }
 
   var KIDS_ALLOWED_GENRES = ["animacion", "familia", "comedia", "aventura", "animation", "family", "comedy", "adventure"];
 
@@ -407,7 +424,8 @@
         }
       }
 
-      uiState.homeChannels.slice(0, 60).forEach(function (ch, idx) {
+      var maxCh = isLowPowerMode() ? 30 : 60;
+      uiState.homeChannels.slice(0, maxCh).forEach(function (ch, idx) {
         var isCur = idx === uiState.homeChannelIdx;
         var isDead = store.isChannelDead(ch);
         var row = document.createElement("button");
@@ -514,7 +532,9 @@
 
     var track = document.createElement("div");
     track.className = "rail-track";
-    items.slice(0, opts.maxItems || 20).forEach(function (item, idx) {
+    var defaultLimit = isLowPowerMode() ? 12 : 20;
+    var cap = opts.maxItems ? Math.min(opts.maxItems, defaultLimit) : defaultLimit;
+    items.slice(0, cap).forEach(function (item, idx) {
       track.appendChild(createPosterCard(item, {
         rank: opts.ranked ? (idx + 1) : 0,
         progressPercent: item.percent || 0
@@ -687,7 +707,7 @@
       uiState.moviesReqId = (uiState.moviesReqId || 0) + 1;
       uiState.moviesCurrentPage = 1;
       uiState.moviesPageItems = [];
-      uiState.moviesRenderCount = 40;
+      uiState.moviesRenderCount = isLowPowerMode() ? 24 : 40;
       uiState.moviesLoadingMore = false;
 
       var localMatches = api.state.movies.filter(function (m) {
@@ -907,14 +927,15 @@
       moviesObserver = new IntersectionObserver(function (entries) {
         if (!entries[0] || !entries[0].isIntersecting) return;
         if (uiState.activeView !== "movies") return;
+        var step = isLowPowerMode() ? 24 : 40;
         if (uiState.moviesFilter === "all" || uiState.moviesFilter === "popular") {
           api.boostMoviesSync();
           if (uiState.moviesRenderCount < api.state.movies.length) {
-            uiState.moviesRenderCount += 40;
+            uiState.moviesRenderCount += step;
             renderMoviesGrid(false);
           }
         } else if (uiState.moviesCurrentPage <= uiState.moviesTotalPages) {
-          uiState.moviesRenderCount += 40;
+          uiState.moviesRenderCount += step;
           loadMoviesByFilter(false);
         }
       }, { rootMargin: "320px" });
@@ -985,8 +1006,9 @@
         if (!entries[0] || !entries[0].isIntersecting) return;
         if (uiState.activeView !== "series") return;
         api.boostSeriesSync();
+        var step = isLowPowerMode() ? 24 : 40;
         if (uiState.seriesRenderCount < list.length) {
-          uiState.seriesRenderCount += 40;
+          uiState.seriesRenderCount += step;
           renderSeriesGrid(false);
         }
       }, { rootMargin: "320px" });
@@ -1057,8 +1079,9 @@
         if (!entries[0] || !entries[0].isIntersecting) return;
         if (uiState.activeView !== "anime") return;
         api.boostAnimesSync();
+        var step = isLowPowerMode() ? 24 : 40;
         if (uiState.animeRenderCount < api.state.animes.length) {
-          uiState.animeRenderCount += 40;
+          uiState.animeRenderCount += step;
           renderAnimeGrid(false);
         }
       }, { rootMargin: "320px" });
@@ -2497,20 +2520,51 @@
 
   function startHeroAutoRotate() {
     setInterval(function () {
+      if (isLowPowerMode()) return;
       if (uiState.activeView !== "home" || uiState.heroPaused || !uiState.heroItems.length) return;
       renderHeroSlide(uiState.heroIdx + 1);
     }, 8000);
   }
 
+  function setupHomeTvScrollPause() {
+    var vp = document.getElementById("main-viewport");
+    if (!vp) return;
+    vp.addEventListener("scroll", function () {
+      if (uiState.activeView !== "home" || !isLowPowerMode()) return;
+      var hv = document.getElementById("home-live-video");
+      if (!hv || hv.classList.contains("hidden")) return;
+      if (vp.scrollTop > 380) {
+        if (!hv.paused) {
+          try {
+            hv.pause();
+            homePausedByScroll = true;
+          } catch (_) {}
+        }
+      } else if (vp.scrollTop < 120 && homePausedByScroll) {
+        homePausedByScroll = false;
+        try {
+          var p = hv.play();
+          if (p && typeof p.catch === "function") p.catch(function () {});
+        } catch (_) {}
+      }
+    }, { passive: true });
+  }
+
   function init() {
     applyUiLanguage();
     applyLowPowerMode();
+    if (isLowPowerMode()) {
+      uiState.moviesRenderCount = 24;
+      uiState.seriesRenderCount = 24;
+      uiState.animeRenderCount = 24;
+    }
     updateTopbarProfileUI();
     eng.applySubtitleStyle();
     eng.enforceSubtitleState();
     eng.bindEvents();
     global.OpenPlayerNav.init();
     bindStaticUiControls();
+    setupHomeTvScrollPause();
     startClock();
     startHeroAutoRotate();
     setTimeout(function () {
@@ -2527,7 +2581,7 @@
         if (uiState.activeView === "home") renderHomeMagisStage(!uiState.homeAutoStarted);
       }
       if (uiState.activeView === "home" && (eventType === "hydrated" || eventType === "ready" || eventType === "releases" || eventType === "genres" || eventType === "animes" || eventType === "novels")) {
-        renderHomeView();
+        scheduleHomeRender();
       } else if (uiState.activeView === "movies" && (uiState.moviesFilter === "all" || uiState.moviesFilter === "popular")) {
         renderMoviesGrid(false);
       } else if (uiState.activeView === "series") {
@@ -2551,7 +2605,7 @@
       if (splash) splash.classList.add("is-done");
       if (uiState.activeView === "home") {
         if (!uiState.homeAutoStarted) renderHomeMagisStage(true);
-        renderHomeView();
+        scheduleHomeRender();
       }
     });
 

@@ -131,9 +131,27 @@
     return baseKey + "_" + pid;
   }
 
+  function isTvDevice() {
+    try {
+      if (global.OpenPlayerAndroid && typeof global.OpenPlayerAndroid.isTelevision === "function") {
+        if (global.OpenPlayerAndroid.isTelevision()) return true;
+      }
+      if (global.__OPENPLAYER_IS_TV__ === true) return true;
+      var ua = (global.navigator && global.navigator.userAgent) ? global.navigator.userAgent : "";
+      if (/Android TV|GoogleTV|BRAVIA|AFT[A-Z]|MIBOX|SmartTV|Tizen|Web0S|WebOS|NetCast|CrKey|Windows NT 6\.1/i.test(ua)) {
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function getSettings() {
     var saved = safeReadLS(KEYS.SETTINGS, {});
-    return Object.assign({}, DEFAULT_SETTINGS, saved);
+    var merged = Object.assign({}, DEFAULT_SETTINGS, saved);
+    if (!saved || typeof saved.lowPowerMode !== "boolean") {
+      if (isTvDevice()) merged.lowPowerMode = true;
+    }
+    return merged;
   }
 
   function updateSettings(patch) {
@@ -482,6 +500,7 @@
   }
 
   global.OpenPlayerStorage = {
+    isTvDevice: isTvDevice,
     getSettings: getSettings,
     updateSettings: updateSettings,
     getProfiles: getProfiles,
