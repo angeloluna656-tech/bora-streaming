@@ -518,11 +518,13 @@
     }
     var prevBtn = document.createElement("button");
     prevBtn.type = "button";
-    prevBtn.className = "rail-nav-btn focusable";
+    prevBtn.className = "rail-nav-btn";
+    prevBtn.tabIndex = -1;
     prevBtn.innerHTML = cfg.ICONS.chevronLeft;
     var nextBtn = document.createElement("button");
     nextBtn.type = "button";
-    nextBtn.className = "rail-nav-btn focusable";
+    nextBtn.className = "rail-nav-btn";
+    nextBtn.tabIndex = -1;
     nextBtn.innerHTML = cfg.ICONS.chevronRight;
     controls.appendChild(prevBtn);
     controls.appendChild(nextBtn);
@@ -829,6 +831,9 @@
     var modal = document.getElementById("modal-categories");
     var grid = document.getElementById("categories-modal-grid");
     if (!modal || !grid) return;
+    if (global.OpenPlayerNav && global.OpenPlayerNav.rememberOpener) {
+      global.OpenPlayerNav.rememberOpener();
+    }
 
     var totals = api.state.genreTotals || {};
     var entries = [
@@ -1508,6 +1513,9 @@
       tBox.classList.add("hidden");
     }
     if (modal) modal.classList.remove("is-open");
+    if (global.OpenPlayerNav && global.OpenPlayerNav.restoreOpenerFocus) {
+      global.OpenPlayerNav.restoreOpenerFocus();
+    }
   }
 
   function applyDetailMetaUI(item, badgesEl, heroEl, ratingRow, synEl, creditsEl, trailerBtn, trailerBox) {
@@ -1577,6 +1585,9 @@
   function openDetailModal(item) {
     var modal = document.getElementById("modal-detail");
     if (!modal || !item) return;
+    if (global.OpenPlayerNav && global.OpenPlayerNav.rememberOpener) {
+      global.OpenPlayerNav.rememberOpener();
+    }
     uiState.detailItem = item;
     uiState.detailSeriesData = null;
 
@@ -1682,6 +1693,9 @@
     var modal = document.getElementById("modal-profiles");
     var grid = document.getElementById("profiles-grid");
     if (!modal || !grid) return;
+    if (global.OpenPlayerNav && global.OpenPlayerNav.rememberOpener) {
+      global.OpenPlayerNav.rememberOpener();
+    }
 
     var profiles = store.getProfiles();
     var activeId = store.getActiveProfileId();
@@ -2074,6 +2088,16 @@
 
     var viewport = document.getElementById("main-viewport");
     if (viewport) viewport.scrollTop = 0;
+
+    var fromSidebar = !!(document.activeElement && document.activeElement.closest && document.activeElement.closest(".sidebar"));
+    var tvActive = !!(document.body && document.body.classList.contains("tv-remote-active"));
+    if (tvActive || fromSidebar) {
+      setTimeout(function () {
+        if (global.OpenPlayerNav && global.OpenPlayerNav.focusViewContent) {
+          global.OpenPlayerNav.focusViewContent(viewId);
+        }
+      }, 45);
+    }
   }
 
   function resumeActiveLiveView() {

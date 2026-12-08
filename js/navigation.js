@@ -2,11 +2,36 @@
   "use strict";
 
   var cfg = global.OpenPlayerConfig;
+  var previewTimer = null;
+  var lastContentFocusByView = Object.create(null);
+  var lastOpenerEl = null;
 
   function isTextInput(el) {
     if (!el) return false;
     var tag = String(el.tagName || "").toUpperCase();
-    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+    return tag === "INPUT" || tag === "TEXTAREA" || el.isContentEditable;
+  }
+
+  function isSelectEl(el) {
+    return !!(el && String(el.tagName || "").toUpperCase() === "SELECT");
+  }
+
+  function isLowPowerActive() {
+    return !!(document.body && document.body.classList.contains("low-power-mode"));
+  }
+
+  function normalizeDirection(key, code) {
+    if (key === "ArrowUp" || key === "Up" || code === 38 || code === 19) return "ArrowUp";
+    if (key === "ArrowDown" || key === "Down" || code === 40 || code === 20) return "ArrowDown";
+    if (key === "ArrowLeft" || key === "Left" || code === 37 || code === 21) return "ArrowLeft";
+    if (key === "ArrowRight" || key === "Right" || code === 39 || code === 22) return "ArrowRight";
+    return "";
+  }
+
+  function getActiveViewId() {
+    var active = document.querySelector(".view-section.is-active");
+    if (!active || !active.id) return "home";
+    return active.id.replace(/^view-/, "");
   }
 
   function getActiveScopeRoot() {
@@ -34,15 +59,32 @@
     return document.getElementById("app-shell") || document.body;
   }
 
-  var previewTimer = null;
-
-  function isLowPowerActive() {
-    return !!(document.body && document.body.classList.contains("low-power-mode"));
+  function isElementVisible(el) {
+    if (!el || el.disabled || el.classList.contains("hidden")) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
   }
 
-  function getVisibleFocusables(root) {
+  function getFocusablesIn(container) {
+    if (!container) return [];
+    var nodes = Array.prototype.slice.call(container.querySelectorAll(".focusable"));
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.disabled || el.classList.contains("hidden")) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        out.push({ el: el, rect: r });
+      }
+    }
+    return out;
+  }
+
+  function getVisibleFocusables(root, excludeSidebar) {
     var selector = (root && root.id === "app-shell")
-      ? ".sidebar .focusable, .top-bar .focusable, .view-section.is-active .focusable"
+      ? (excludeSidebar
+          ? ".top-bar .focusable, .view-section.is-active .focusable"
+          : ".sidebar .focusable, .top-bar .focusable, .view-section.is-active .focusable")
       : ".focusable";
     var nodes = Array.prototype.slice.call(root.querySelectorAll(selector));
     var out = [];
@@ -57,17 +99,41 @@
     return out;
   }
 
+  function syncSidebarExpandState(el) {
+    var sb = document.querySelector(".sidebar");
+    if (!sb) return;
+    var inSidebar = !!(el && el.closest && el.closest(".sidebar"));
+    sb.classList.toggle("is-expanded", inSidebar);
+  }
+
   function setFocus(el) {
     if (!el) return;
-    document.querySelectorAll(".is-focused").forEach(function (n) { n.classList.remove("is-focused"); });
+    var prev = document.querySelectorAll(".is-focused");
+    for (var i = 0; i < prev.length; i++) prev[i].classList.remove("is-focused");
     el.classList.add("is-focused");
+
+    syncSidebarExpandState(el);
+
+    if (el.closest && el.closest(".view-section.is-active")) {
+      lastContentFocusByView[getActiveViewId()] = el;
+    }
+
     var smooth = !isLowPowerActive();
     try {
-      el.focus({ preventScroll: !smooth });
-      el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "nearest", inline: "nearest" });
+      el.focus({ preventScroll: true });
     } catch (_) {
       try { el.focus(); } catch (__) {}
     }
+    try {
+      el.scrollIntoView({
+        behavior: smooth ? "smooth" : "auto",
+        block: "nearest",
+        inline: "nearest"
+      });
+    } catch (_) {
+      try { el.scrollIntoView(false); } catch (__) {}
+    }
+
     if (el.dataset && el.dataset.previewId && global.OpenPlayerUI) {
       clearTimeout(previewTimer);
       var targetEl = el;
@@ -75,29 +141,345 @@
         if (document.activeElement === targetEl || targetEl.classList.contains("is-focused")) {
           global.OpenPlayerUI.updatePreviewFromCard(targetEl);
         }
-      }, smooth ? 60 : 180);
+      }, smooth ? 80 : 200);
     }
+  }
+
+  function focusSidebarActive() {
+    var activeNav = document.querySelector(".sidebar .nav-item.is-active") ||
+      document.querySelector(".sidebar .nav-item");
+    if (activeNav && isElementVisible(activeNav)) {
+      setFocus(activeNav);
+      return true;
+    }
+    return false;
+  }
+
+  function focusViewContent(viewId) {
+    var vid = viewId || getActiveViewId();
+    var saved = lastContentFocusByView[vid];
+    if (saved && document.body.contains(saved) && isElementVisible(saved) && saved.closest("#view-" + vid)) {
+      setFocus(saved);
+      return true;
+    }
+    var viewEl = document.getElementById("view-" + vid);
+    if (!viewEl) return false;
+
+    var preferredSelectors = {
+      home: ["#home-magis-ch-list .channel-row", "#home-live-fullscreen-btn", ".hub-card", "#home-rails .poster-card"],
+      movies: ["#movies-grid .poster-card", "#movies-filter-bar .chip-btn"],
+      series: ["#series-grid .poster-card", "#series-filter-bar .chip-btn"],
+      anime: ["#anime-grid .poster-card", "#anime-filter-bar .chip-btn"],
+      novels: ["#novels-grid .poster-card", "#novels-filter-bar .chip-btn"],
+      live: ["#live-categories-list .live-cat-btn.is-active", "#live-categories-list .live-cat-btn", "#live-channels-list .channel-row"],
+      search: ["#global-search-input", "#search-cat-chips .chip-btn", "#search-results-container .poster-card"],
+      mylist: ["#mylist-fav-grid .poster-card", "#mylist-history-grid .poster-card"],
+      settings: ["#set-low-power", "#set-prefer-1080p", "#view-settings .focusable"]
+    };
+    var list = preferredSelectors[vid] || [".focusable"];
+    for (var i = 0; i < list.length; i++) {
+      var cand = viewEl.querySelector(list[i]);
+      if (cand && isElementVisible(cand)) {
+        setFocus(cand);
+        return true;
+      }
+    }
+    var any = getFocusablesIn(viewEl);
+    if (any.length) {
+      setFocus(any[0].el);
+      return true;
+    }
+    return false;
+  }
+
+  function pickNearestByX(items, targetX) {
+    if (!items || !items.length) return null;
+    var best = items[0].el;
+    var bestDiff = Infinity;
+    for (var i = 0; i < items.length; i++) {
+      var cx = items[i].rect.left + items[i].rect.width / 2;
+      var diff = Math.abs(cx - targetX);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        best = items[i].el;
+      }
+    }
+    return best;
+  }
+
+  function handleVerticalListMove(current, listContainer, direction) {
+    var items = getFocusablesIn(listContainer);
+    if (!items.length) return false;
+    var idx = -1;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].el === current) { idx = i; break; }
+    }
+    if (idx < 0) return false;
+
+    if (direction === "ArrowDown") {
+      if (idx + 1 < items.length) {
+        setFocus(items[idx + 1].el);
+        return true;
+      }
+      if (listContainer.id === "live-categories-list" || listContainer.id === "live-channels-list" || listContainer.classList.contains("sidebar-nav")) {
+        return true;
+      }
+      return false;
+    }
+    if (direction === "ArrowUp") {
+      if (idx - 1 >= 0) {
+        setFocus(items[idx - 1].el);
+        return true;
+      }
+      if (listContainer.classList.contains("sidebar-nav")) {
+        return true;
+      }
+      return false;
+    }
+    return false;
+  }
+
+  function handleHorizontalRailMove(current, railTrack, direction) {
+    var items = getFocusablesIn(railTrack);
+    if (!items.length) return false;
+    var idx = -1;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].el === current) { idx = i; break; }
+    }
+    if (idx < 0) return false;
+
+    if (direction === "ArrowRight") {
+      if (idx + 1 < items.length) {
+        setFocus(items[idx + 1].el);
+      }
+      return true;
+    }
+    if (direction === "ArrowLeft") {
+      if (idx - 1 >= 0) {
+        setFocus(items[idx - 1].el);
+        return true;
+      }
+      return focusSidebarActive();
+    }
+    if (direction === "ArrowDown" || direction === "ArrowUp") {
+      var curRect = items[idx].rect;
+      var curX = curRect.left + curRect.width / 2;
+      var tracks = Array.prototype.slice.call(document.querySelectorAll("#home-rails .rail-track"));
+      var tIdx = tracks.indexOf(railTrack);
+      if (tIdx >= 0) {
+        var nextTrackIdx = direction === "ArrowDown" ? tIdx + 1 : tIdx - 1;
+        if (nextTrackIdx >= 0 && nextTrackIdx < tracks.length) {
+          var targetItems = getFocusablesIn(tracks[nextTrackIdx]);
+          var nearest = pickNearestByX(targetItems, curX);
+          if (nearest) {
+            setFocus(nearest);
+            return true;
+          }
+        }
+        if (direction === "ArrowUp" && tIdx === 0) {
+          var hubs = document.querySelector(".hubs-row");
+          if (hubs) {
+            var hubNearest = pickNearestByX(getFocusablesIn(hubs), curX);
+            if (hubNearest) {
+              setFocus(hubNearest);
+              return true;
+            }
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  function handleGridMove(current, gridEl, direction, allowSidebarOnLeftEdge) {
+    var items = getFocusablesIn(gridEl);
+    if (!items.length) return false;
+
+    var rows = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var placed = false;
+      for (var r = 0; r < rows.length; r++) {
+        if (Math.abs(rows[r][0].rect.top - it.rect.top) <= 18) {
+          rows[r].push(it);
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) rows.push([it]);
+    }
+    rows.sort(function (a, b) { return a[0].rect.top - b[0].rect.top; });
+    for (var rr = 0; rr < rows.length; rr++) {
+      rows[rr].sort(function (a, b) { return a.rect.left - b.rect.left; });
+    }
+
+    var curRow = -1;
+    var curCol = -1;
+    for (var y = 0; y < rows.length; y++) {
+      for (var x = 0; x < rows[y].length; x++) {
+        if (rows[y][x].el === current) {
+          curRow = y;
+          curCol = x;
+          break;
+        }
+      }
+      if (curRow >= 0) break;
+    }
+    if (curRow < 0) return false;
+
+    if (direction === "ArrowRight") {
+      if (curCol + 1 < rows[curRow].length) {
+        setFocus(rows[curRow][curCol + 1].el);
+      }
+      return true;
+    }
+    if (direction === "ArrowLeft") {
+      if (curCol - 1 >= 0) {
+        setFocus(rows[curRow][curCol - 1].el);
+        return true;
+      }
+      if (allowSidebarOnLeftEdge) {
+        return focusSidebarActive();
+      }
+      return true;
+    }
+    if (direction === "ArrowDown") {
+      if (curRow + 1 < rows.length) {
+        var nextRow = rows[curRow + 1];
+        var nextCol = Math.min(curCol, nextRow.length - 1);
+        setFocus(nextRow[nextCol].el);
+        return true;
+      }
+      return false;
+    }
+    if (direction === "ArrowUp") {
+      if (curRow - 1 >= 0) {
+        var prevRow = rows[curRow - 1];
+        var prevCol = Math.min(curCol, prevRow.length - 1);
+        setFocus(prevRow[prevCol].el);
+        return true;
+      }
+      return false;
+    }
+    return false;
   }
 
   function moveSpatial(direction) {
     var root = getActiveScopeRoot();
-    var candidates = getVisibleFocusables(root);
-    if (!candidates.length) return;
-
+    var isShellScope = !!(root && (root.id === "app-shell" || root === document.body));
     var current = document.activeElement;
-    var curEntry = null;
-    for (var i = 0; i < candidates.length; i++) {
-      if (candidates[i].el === current) {
-        curEntry = candidates[i];
-        break;
-      }
-    }
-    if (!curEntry) {
-      setFocus(candidates[0].el);
+
+    if (!current || !current.classList || !current.classList.contains("focusable") || !root.contains(current) || !isElementVisible(current)) {
+      if (isShellScope && focusViewContent()) return;
+      var firstList = getVisibleFocusables(root, false);
+      if (firstList.length) setFocus(firstList[0].el);
       return;
     }
 
-    var curRect = curEntry.rect;
+    // 1. Sidebar dedicated navigation
+    var sidebarNav = current.closest ? current.closest(".sidebar-nav") : null;
+    if (sidebarNav && isShellScope) {
+      if (direction === "ArrowUp" || direction === "ArrowDown") {
+        handleVerticalListMove(current, sidebarNav, direction);
+        return;
+      }
+      if (direction === "ArrowRight") {
+        focusViewContent();
+        return;
+      }
+      if (direction === "ArrowLeft") {
+        return;
+      }
+    }
+
+    // 2. Live TV 3-panel dedicated navigation
+    if (isShellScope && getActiveViewId() === "live") {
+      var catsList = current.closest ? current.closest("#live-categories-list") : null;
+      if (catsList) {
+        if (direction === "ArrowUp" || direction === "ArrowDown") {
+          handleVerticalListMove(current, catsList, direction);
+          return;
+        }
+        if (direction === "ArrowRight") {
+          var firstCh = document.querySelector("#live-channels-list .channel-row.is-playing") ||
+            document.querySelector("#live-channels-list .channel-row");
+          if (firstCh && isElementVisible(firstCh)) { setFocus(firstCh); return; }
+        }
+        if (direction === "ArrowLeft") {
+          focusSidebarActive();
+          return;
+        }
+      }
+
+      var chList = current.closest ? current.closest("#live-channels-list") : null;
+      if (chList) {
+        if (direction === "ArrowUp" || direction === "ArrowDown") {
+          if (handleVerticalListMove(current, chList, direction)) return;
+        }
+        if (direction === "ArrowLeft") {
+          var activeCat = document.querySelector("#live-categories-list .live-cat-btn.is-active") ||
+            document.querySelector("#live-categories-list .live-cat-btn");
+          if (activeCat && isElementVisible(activeCat)) { setFocus(activeCat); return; }
+        }
+        if (direction === "ArrowRight") {
+          var fsBtn = document.getElementById("mini-fullscreen-btn");
+          if (fsBtn && isElementVisible(fsBtn)) { setFocus(fsBtn); return; }
+        }
+      }
+
+      var miniPanel = current.closest ? current.closest(".mini-player-panel") : null;
+      if (miniPanel && direction === "ArrowLeft") {
+        var playCh = document.querySelector("#live-channels-list .channel-row.is-playing") ||
+          document.querySelector("#live-channels-list .channel-row");
+        if (playCh && isElementVisible(playCh)) { setFocus(playCh); return; }
+      }
+    }
+
+    // 3. Home Live Channels vertical list
+    var homeChList = current.closest ? current.closest("#home-magis-ch-list") : null;
+    if (homeChList && isShellScope) {
+      if (direction === "ArrowUp" || direction === "ArrowDown") {
+        if (handleVerticalListMove(current, homeChList, direction)) return;
+      }
+      if (direction === "ArrowLeft") {
+        var homeFs = document.getElementById("home-live-fullscreen-btn");
+        if (homeFs && isElementVisible(homeFs)) { setFocus(homeFs); return; }
+      }
+      if (direction === "ArrowRight") {
+        return;
+      }
+    }
+
+    // 4. Horizontal carousels (.rail-track)
+    var railTrack = current.closest ? current.closest(".rail-track") : null;
+    if (railTrack) {
+      if (handleHorizontalRailMove(current, railTrack, direction)) return;
+    }
+
+    // 5. Regular grids (.poster-grid, .hubs-row, .episodes-list, etc.)
+    var gridEl = current.closest
+      ? current.closest(".poster-grid, .hubs-row, .episodes-list, .cat-modal-grid, .profile-grid, .home-cat-grid, .vkb-grid")
+      : null;
+    if (gridEl) {
+      var allowSidebar = isShellScope && !gridEl.classList.contains("home-cat-grid");
+      if (handleGridMove(current, gridEl, direction, allowSidebar)) return;
+    }
+
+    // 6. Filter bars & horizontal button rows
+    var hRow = current.closest
+      ? current.closest(".filter-bar, .season-tabs, .hero-actions, .detail-actions, .mini-controls, .home-live-bar-actions")
+      : null;
+    if (hRow && (direction === "ArrowLeft" || direction === "ArrowRight")) {
+      if (handleGridMove(current, hRow, direction, isShellScope && !hRow.classList.contains("home-live-bar-actions"))) {
+        return;
+      }
+    }
+
+    // 7. Geometric fallback (STRICTLY excluding .sidebar)
+    var candidates = getVisibleFocusables(root, isShellScope);
+    if (!candidates.length) return;
+
+    var curRect = current.getBoundingClientRect();
     var cx = curRect.left + curRect.width / 2;
     var cy = curRect.top + curRect.height / 2;
 
@@ -117,18 +499,18 @@
       var primary = 0;
       var secondary = 0;
 
-      if (direction === "ArrowRight" && dx > 8) {
+      if (direction === "ArrowRight" && dx > 10) {
         valid = true; primary = dx; secondary = Math.abs(dy);
-      } else if (direction === "ArrowLeft" && dx < -8) {
+      } else if (direction === "ArrowLeft" && dx < -10) {
         valid = true; primary = -dx; secondary = Math.abs(dy);
-      } else if (direction === "ArrowDown" && dy > 8) {
+      } else if (direction === "ArrowDown" && dy > 10) {
         valid = true; primary = dy; secondary = Math.abs(dx);
-      } else if (direction === "ArrowUp" && dy < -8) {
+      } else if (direction === "ArrowUp" && dy < -10) {
         valid = true; primary = -dy; secondary = Math.abs(dx);
       }
 
       if (!valid) continue;
-      var score = primary + secondary * 2.4;
+      var score = primary + secondary * 2.8;
       if (score < bestScore) {
         bestScore = score;
         best = item.el;
@@ -137,28 +519,53 @@
 
     if (best) {
       setFocus(best);
+      return;
     }
+
+    if (direction === "ArrowLeft" && isShellScope) {
+      focusSidebarActive();
+    }
+  }
+
+  function rememberOpener() {
+    if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("focusable")) {
+      lastOpenerEl = document.activeElement;
+    }
+  }
+
+  function restoreOpenerFocus() {
+    if (lastOpenerEl && document.body.contains(lastOpenerEl) && isElementVisible(lastOpenerEl)) {
+      var target = lastOpenerEl;
+      lastOpenerEl = null;
+      setFocus(target);
+      return;
+    }
+    focusViewContent();
   }
 
   function handleBackAction() {
     var vkb = document.getElementById("modal-vkb");
     if (vkb && vkb.classList.contains("is-open")) {
       vkb.classList.remove("is-open");
+      restoreOpenerFocus();
       return true;
     }
     var profiles = document.getElementById("modal-profiles");
     if (profiles && profiles.classList.contains("is-open")) {
       profiles.classList.remove("is-open");
+      restoreOpenerFocus();
       return true;
     }
     var cats = document.getElementById("modal-categories");
     if (cats && cats.classList.contains("is-open")) {
       cats.classList.remove("is-open");
+      restoreOpenerFocus();
       return true;
     }
     var addons = document.getElementById("modal-addons");
     if (addons && addons.classList.contains("is-open")) {
       addons.classList.remove("is-open");
+      restoreOpenerFocus();
       return true;
     }
     var detail = document.getElementById("modal-detail");
@@ -167,6 +574,7 @@
         global.OpenPlayerUI.closeDetailModal();
       } else {
         detail.classList.remove("is-open");
+        restoreOpenerFocus();
       }
       return true;
     }
@@ -184,13 +592,20 @@
       topWrap.classList.remove("is-open");
       var topIn = document.getElementById("topbar-search-input");
       if (topIn) topIn.blur();
+      focusViewContent();
       return true;
     }
+
     var homeView = document.getElementById("view-home");
     var onHome = homeView && homeView.classList.contains("is-active");
     if (!onHome && global.OpenPlayerUI) {
       global.OpenPlayerUI.navigateTo("home");
       return true;
+    }
+
+    var cur = document.activeElement;
+    if (onHome && (!cur || !cur.closest || !cur.closest(".sidebar"))) {
+      if (focusSidebarActive()) return true;
     }
     return false;
   }
@@ -207,10 +622,13 @@
   function ensureInitialFocus() {
     var root = getActiveScopeRoot();
     var cur = document.activeElement;
-    if (cur && cur !== document.body && cur.classList && cur.classList.contains("focusable") && root.contains(cur)) {
+    if (cur && cur !== document.body && cur.classList && cur.classList.contains("focusable") && root.contains(cur) && isElementVisible(cur)) {
       return;
     }
-    var list = getVisibleFocusables(root);
+    if (root && root.id === "app-shell" && focusViewContent()) {
+      return;
+    }
+    var list = getVisibleFocusables(root, false);
     if (list.length) setFocus(list[0].el);
   }
 
@@ -237,14 +655,40 @@
     document.addEventListener("keydown", function (ev) {
       var key = ev.key;
       var code = ev.keyCode || ev.which;
+      var dir = normalizeDirection(key, code);
       var typing = isTextInput(ev.target);
+      var inSelect = isSelectEl(ev.target);
+
+      if (dir && document.body) {
+        document.body.classList.add("tv-remote-active");
+      }
 
       if (typing) {
         if (key === "Escape" || key === "BrowserBack" || code === cfg.KEY_CODES.ANDROID_BACK) {
           ev.target.blur();
           ev.preventDefault();
+          return;
+        }
+        if (dir === "ArrowDown" || dir === "ArrowUp") {
+          ev.preventDefault();
+          ev.target.blur();
+          moveSpatial(dir);
+          return;
         }
         return;
+      }
+
+      if (inSelect) {
+        if (isBackKey(key, code)) {
+          ev.target.blur();
+          ev.preventDefault();
+          return;
+        }
+        if (dir === "ArrowLeft" || dir === "ArrowRight" || dir === "ArrowDown" || dir === "ArrowUp") {
+          ev.preventDefault();
+          moveSpatial(dir);
+          return;
+        }
       }
 
       var eng = global.OpenPlayerEngine;
@@ -309,23 +753,23 @@
         if (key === "PageDown" || key === "ChannelDown" || code === cfg.KEY_CODES.CH_DOWN) { ev.preventDefault(); eng.zapChannel(-1); return; }
         if (key === "MediaRewind" || code === cfg.KEY_CODES.MEDIA_RW) { ev.preventDefault(); eng.seekRelative(-10); return; }
         if (key === "MediaFastForward" || code === cfg.KEY_CODES.MEDIA_FF) { ev.preventDefault(); eng.seekRelative(10); return; }
-        if (key === "ArrowLeft" && (!document.activeElement || !document.activeElement.closest(".player-osd-actions, .vod-controls-group"))) {
+        if (dir === "ArrowLeft" && (!document.activeElement || !document.activeElement.closest(".player-osd-actions, .vod-controls-group"))) {
           ev.preventDefault(); eng.seekRelative(-10); return;
         }
-        if (key === "ArrowRight" && (!document.activeElement || !document.activeElement.closest(".player-osd-actions, .vod-controls-group"))) {
+        if (dir === "ArrowRight" && (!document.activeElement || !document.activeElement.closest(".player-osd-actions, .vod-controls-group"))) {
           ev.preventDefault(); eng.seekRelative(10); return;
         }
       }
 
-      if (key === "ArrowUp" || key === "ArrowDown" || key === "ArrowLeft" || key === "ArrowRight") {
+      if (dir) {
         ev.preventDefault();
-        moveSpatial(key);
+        moveSpatial(dir);
         return;
       }
 
       if (isOkKey(key, code)) {
         var cur = document.activeElement;
-        if (cur && cur.classList.contains("focusable") && cur.tagName !== "INPUT") {
+        if (cur && cur.classList && cur.classList.contains("focusable") && cur.tagName !== "INPUT") {
           ev.preventDefault();
           cur.click();
         }
@@ -341,6 +785,10 @@
     init: init,
     setFocus: setFocus,
     ensureInitialFocus: ensureInitialFocus,
+    focusViewContent: focusViewContent,
+    focusSidebarActive: focusSidebarActive,
+    rememberOpener: rememberOpener,
+    restoreOpenerFocus: restoreOpenerFocus,
     handleBackAction: handleBackAction
   };
 })(window);

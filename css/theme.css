@@ -678,6 +678,26 @@ button {
   to { opacity: 1; transform: translateY(0); }
 }
 
+body.tv-remote-active .sidebar:hover:not(.is-expanded),
+body.tv-remote-active .sidebar:focus-within:not(.is-expanded) {
+  flex-basis: var(--sidebar-collapsed);
+  width: var(--sidebar-collapsed);
+  box-shadow: none;
+}
+
+body.tv-remote-active .sidebar:hover:not(.is-expanded) .brand-wordmark-img,
+body.tv-remote-active .sidebar:hover:not(.is-expanded) .nav-item .nav-text,
+body.tv-remote-active .sidebar:hover:not(.is-expanded) .sync-text {
+  opacity: 0;
+  visibility: hidden;
+}
+
+body.tv-remote-active .focusable.is-focused {
+  border-color: #ffffff !important;
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
+}
+
 /* ==========================================================================
    Low-Power Mode (Google TV / Smart TV 60 FPS / Windows 7 sin GPU)
    ========================================================================== */
