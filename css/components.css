@@ -2708,12 +2708,27 @@
 
   /* Settings, Modals & Fullscreen Player */
   .settings-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
 
   .settings-card {
     padding: 12px;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .settings-card > div[style*="grid-template-columns"],
+  .settings-card .field-group > div[style*="grid-template-columns"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .diag-pre {
+    max-width: 100%;
+    white-space: pre-wrap;
+    word-break: break-word;
   }
 
   .modal-overlay {
