@@ -10,8 +10,8 @@
   <title>Bora Streaming · Smart TV</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="assets/bora_streaming_icon.png">
-  <link rel="stylesheet" href="css/theme.css?v=2.8.1">
-  <link rel="stylesheet" href="css/components.css?v=2.8.1">
+  <link rel="stylesheet" href="css/theme.css?v=2.9.0">
+  <link rel="stylesheet" href="css/components.css?v=2.9.0">
 </head>
 <body>
   <!-- Splash Screen -->
@@ -549,32 +549,48 @@
     </main>
   </div>
 
-  <!-- DETAIL MODAL (Movies & Series Seasons/Episodes) -->
+  <!-- DETAIL MODAL (Netflix-Style Full-Bleed Hero + 2-Col Metadata + Episodes/Similar) -->
   <div id="modal-detail" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="modal-box">
-      <button type="button" id="detail-close-btn" class="modal-close-btn focusable" aria-label="Cerrar">×</button>
-      <div id="detail-hero-bg" class="detail-hero">
-        <div class="detail-hero-scrim"></div>
-        <div class="detail-poster-wrap"><img id="detail-poster-img" alt=""></div>
-        <div class="detail-info">
-          <h2 id="detail-title" class="detail-title"></h2>
-          <div id="detail-rating-row" class="detail-rating-row"></div>
-          <div id="detail-badges" class="detail-meta-row"></div>
-          <p id="detail-synopsis" class="detail-synopsis">Cargando sinopsis y puntaje de internet...</p>
-          <div id="detail-credits" class="detail-credits"></div>
-          <div class="detail-actions">
-            <button type="button" id="detail-play-btn" class="btn-primary focusable">Reproducir</button>
-            <button type="button" id="detail-trailer-btn" class="btn-secondary focusable hidden">Ver Tráiler</button>
-            <button type="button" id="detail-subs-btn" class="btn-secondary focusable">Subtítulos (ON/OFF)</button>
-            <button type="button" id="detail-fav-btn" class="btn-secondary focusable">+ Mi Lista</button>
+    <div class="modal-box nf-detail-box">
+      <button type="button" id="detail-close-btn" class="modal-close-btn nf-close-btn focusable" aria-label="Cerrar"></button>
+      <div id="detail-hero-bg" class="nf-detail-hero">
+        <div class="nf-detail-hero-scrim"></div>
+        <div class="nf-hero-content">
+          <div id="detail-type-kicker" class="nf-type-kicker"></div>
+          <h2 id="detail-title" class="nf-detail-title"></h2>
+          <div class="nf-detail-actions">
+            <button type="button" id="detail-play-btn" class="nf-btn-play focusable">Reproducir</button>
+            <button type="button" id="detail-fav-btn" class="nf-circle-btn focusable" aria-label="Mi Lista" title="Mi Lista"></button>
+            <button type="button" id="detail-trailer-btn" class="nf-pill-btn focusable hidden">Ver Tráiler</button>
+            <button type="button" id="detail-subs-btn" class="nf-pill-btn focusable">CC</button>
           </div>
-          <div id="detail-trailer-box" class="detail-trailer-box hidden"></div>
         </div>
       </div>
 
-      <div id="detail-seasons-section" class="detail-seasons-section hidden">
-        <div id="detail-season-tabs" class="season-tabs"></div>
-        <div id="detail-episodes-grid" class="episodes-list"></div>
+      <div id="detail-trailer-box" class="detail-trailer-box nf-trailer-box hidden"></div>
+
+      <div class="nf-detail-body">
+        <div class="nf-detail-main">
+          <div id="detail-rating-row" class="nf-meta-strip"></div>
+          <div id="detail-badges" class="nf-badges-sub"></div>
+          <p id="detail-synopsis" class="nf-detail-synopsis">Cargando sinopsis y datos de internet...</p>
+        </div>
+        <div class="nf-detail-aside">
+          <div id="detail-credits" class="nf-meta-aside-list"></div>
+        </div>
+      </div>
+
+      <div id="detail-seasons-section" class="nf-seasons-section hidden">
+        <div class="nf-section-head">
+          <h3 class="nf-section-title">Episodios</h3>
+          <div id="detail-season-tabs" class="season-tabs"></div>
+        </div>
+        <div id="detail-episodes-grid" class="nf-episodes-list"></div>
+      </div>
+
+      <div id="detail-similar-section" class="nf-similar-section hidden">
+        <h3 class="nf-section-title" style="margin-bottom:14px;">Más títulos similares</h3>
+        <div id="detail-similar-grid" class="nf-similar-grid"></div>
       </div>
     </div>
   </div>
@@ -643,7 +659,7 @@
   <section id="player-screen" class="player-screen">
     <div class="player-stage">
       <video id="player-video" class="player-video hidden" playsinline autoplay></video>
-      <iframe id="player-iframe" class="player-iframe hidden" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+      <iframe id="player-iframe" class="player-iframe hidden" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="no-referrer" tabindex="0"></iframe>
     </div>
 
     <div id="subtitle-overlay" class="subtitle-overlay">
@@ -733,14 +749,14 @@
 
   <div id="toast-container" class="toast-container"></div>
 
-  <script src="js/polyfills.js?v=2.8.1"></script>
+  <script src="js/polyfills.js?v=2.9.0"></script>
   <script src="vendor/hls.min.js"></script>
   <script src="vendor/mpegts.js"></script>
-  <script src="js/config.js?v=2.8.1"></script>
-  <script src="js/storage.js?v=2.8.1"></script>
-  <script src="js/api.js?v=2.8.1"></script>
-  <script src="js/player.js?v=2.8.1"></script>
-  <script src="js/navigation.js?v=2.8.1"></script>
-  <script src="js/ui.js?v=2.8.1"></script>
+  <script src="js/config.js?v=2.9.0"></script>
+  <script src="js/storage.js?v=2.9.0"></script>
+  <script src="js/api.js?v=2.9.0"></script>
+  <script src="js/player.js?v=2.9.0"></script>
+  <script src="js/navigation.js?v=2.9.0"></script>
+  <script src="js/ui.js?v=2.9.0"></script>
 </body>
 </html>

@@ -20,6 +20,7 @@
   var upNextTimer = null;
   var upNextCountdown = 0;
   var zapBannerTimer = null;
+  var embedLoadToken = 0;
 
   var currentSession = null;
   var currentSubBlobUrl = null;
@@ -164,6 +165,12 @@
     if (/\.(mp4|webm|mkv|m4v)(?:$|\?)/i.test(url)) return "native";
     if (/^https?:\/\//i.test(url)) return "hls";
     return "embed";
+  }
+
+  function decorateEmbedUrl(url) {
+    if (!url || !/openplayer\.sbs\/e\//i.test(url)) return url;
+    if (/[?&]color=/i.test(url)) return url;
+    return url + (url.indexOf("?") === -1 ? "?" : "&") + "color=00a8ff";
   }
 
   function canUseLocalProxy() {
@@ -529,6 +536,7 @@
   /* --- Main Fullscreen Player & Guaranteed Subtitles --------------------- */
   function destroyMainMedia() {
     var e = els();
+    embedLoadToken += 1;
     if (hlsMain) {
       try { hlsMain.destroy(); } catch (_) {}
       hlsMain = null;
@@ -658,11 +666,12 @@
     if (!e.screen) return;
     e.screen.classList.remove("is-osd-hidden");
     clearTimeout(osdTimer);
+    var delayMs = (currentSession && currentSession.mode === "iframe") ? 1800 : 4000;
     osdTimer = setTimeout(function () {
       if (isAnyDrawerOpen()) return;
       if (currentSession && currentSession.mode === "video" && e.video && e.video.paused) return;
       e.screen.classList.add("is-osd-hidden");
-    }, 4000);
+    }, delayMs);
   }
 
   function isAnyDrawerOpen() {
@@ -791,6 +800,8 @@
 
     var kind = detectSourceKind(url);
     if (kind === "embed") {
+      var finalEmbedUrl = decorateEmbedUrl(url);
+      var loadTok = ++embedLoadToken;
       currentSession.mode = "iframe";
       updateQualityBadge(store.getSettings().prefer1080p !== false ? "Estándar 1080p+" : "Auto HD");
       e.video.classList.add("hidden");
@@ -798,7 +809,18 @@
       e.osdBottom.classList.toggle("hidden", !isSeries);
       e.seekTrack.parentElement.classList.add("hidden");
       e.btnPlayPause.classList.add("hidden");
-      e.iframe.src = url;
+      e.iframe.onload = function () {
+        if (loadTok !== embedLoadToken) return;
+        try { e.iframe.focus(); } catch (_) {}
+        if (global.OpenPlayerAndroid && typeof global.OpenPlayerAndroid.triggerEmbedAutoPlay === "function") {
+          setTimeout(function () {
+            if (loadTok === embedLoadToken && currentSession && currentSession.mode === "iframe") {
+              try { global.OpenPlayerAndroid.triggerEmbedAutoPlay(); } catch (_) {}
+            }
+          }, 750);
+        }
+      };
+      e.iframe.src = finalEmbedUrl;
     } else {
       currentSession.mode = "video";
       updateQualityBadge("1080p+");
@@ -1322,6 +1344,9 @@
     isPlayerActive: function () {
       var s = els().screen;
       return !!(s && s.classList.contains("is-active"));
+    },
+    isIframeMode: function () {
+      return !!(currentSession && currentSession.mode === "iframe");
     },
     playEpisodeStep: playEpisodeStep,
     zapChannel: zapChannel,

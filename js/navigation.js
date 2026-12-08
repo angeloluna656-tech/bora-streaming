@@ -729,6 +729,30 @@
       }
 
       if (inPlayer && !eng.isAnyDrawerOpen()) {
+        var inIframe = !!(eng.isIframeMode && eng.isIframeMode());
+        var activeEl = document.activeElement;
+        var inOsd = !!(activeEl && activeEl.closest && activeEl.closest(".player-osd-top, .player-osd-bottom"));
+        if (inIframe && !inOsd) {
+          if (dir === "ArrowUp") {
+            ev.preventDefault();
+            var scr = document.getElementById("player-screen");
+            if (scr) scr.classList.remove("is-osd-hidden");
+            var backBtn = document.getElementById("player-btn-back");
+            if (backBtn) setFocus(backBtn);
+            return;
+          }
+          if (key === " ") {
+            return;
+          }
+          if (isOkKey(key, code) && !(activeEl && activeEl.classList && activeEl.classList.contains("focusable"))) {
+            if (global.OpenPlayerAndroid && typeof global.OpenPlayerAndroid.triggerEmbedAutoPlay === "function") {
+              ev.preventDefault();
+              ev.stopPropagation();
+              try { global.OpenPlayerAndroid.triggerEmbedAutoPlay(); } catch (_) {}
+              return;
+            }
+          }
+        }
         var lower = String(key || "").toLowerCase();
         if (lower === "a") { ev.preventDefault(); eng.toggleDrawer("audio"); return; }
         if (lower === "c") { ev.preventDefault(); eng.toggleSubtitles(); return; }
@@ -755,10 +779,10 @@
         if (key === "PageDown" || key === "ChannelDown" || code === cfg.KEY_CODES.CH_DOWN) { ev.preventDefault(); eng.zapChannel(-1); return; }
         if (key === "MediaRewind" || code === cfg.KEY_CODES.MEDIA_RW) { ev.preventDefault(); eng.seekRelative(-10); return; }
         if (key === "MediaFastForward" || code === cfg.KEY_CODES.MEDIA_FF) { ev.preventDefault(); eng.seekRelative(10); return; }
-        if (dir === "ArrowLeft" && (!document.activeElement || !document.activeElement.closest(".player-osd-actions, .vod-controls-group"))) {
+        if (!inIframe && dir === "ArrowLeft" && !inOsd) {
           ev.preventDefault(); eng.seekRelative(-10); return;
         }
-        if (dir === "ArrowRight" && (!document.activeElement || !document.activeElement.closest(".player-osd-actions, .vod-controls-group"))) {
+        if (!inIframe && dir === "ArrowRight" && !inOsd) {
           ev.preventDefault(); eng.seekRelative(10); return;
         }
       }

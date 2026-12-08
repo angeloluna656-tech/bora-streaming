@@ -724,7 +724,8 @@ body.low-power-mode .poster-card,
 body.low-power-mode .hub-card,
 body.low-power-mode .home-live-player-box,
 body.low-power-mode .live-panel,
-body.low-power-mode .preview-panel {
+body.low-power-mode .preview-panel,
+body.low-power-mode .nf-detail-box {
   box-shadow: none !important;
   contain: layout style paint;
 }
@@ -748,10 +749,23 @@ body.low-power-mode .btn-secondary.is-focused,
 body.low-power-mode .btn-secondary:focus,
 body.low-power-mode .chip-btn:hover,
 body.low-power-mode .chip-btn.is-focused,
-body.low-power-mode .chip-btn:focus {
+body.low-power-mode .chip-btn:focus,
+body.low-power-mode .nf-btn-play:hover,
+body.low-power-mode .nf-btn-play.is-focused,
+body.low-power-mode .nf-btn-play:focus,
+body.low-power-mode .nf-circle-btn:hover,
+body.low-power-mode .nf-circle-btn.is-focused,
+body.low-power-mode .nf-circle-btn:focus,
+body.low-power-mode .nf-pill-btn:hover,
+body.low-power-mode .nf-pill-btn.is-focused,
+body.low-power-mode .nf-pill-btn:focus,
+body.low-power-mode .nf-similar-card:hover,
+body.low-power-mode .nf-similar-card.is-focused,
+body.low-power-mode .nf-similar-card:focus {
   transform: none !important;
   box-shadow: none !important;
-  border-color: #ffffff !important;
+  outline: 3px solid #38bdf8;
+  outline-offset: 2px;
 }
 
 body.low-power-mode .poster-card.is-focused,
@@ -786,7 +800,11 @@ body.low-power-mode .main-viewport {
   .sidebar,
   .sidebar:hover,
   .sidebar:focus-within,
-  .sidebar.is-expanded {
+  .sidebar.is-expanded,
+  body.tv-remote-active .sidebar,
+  body.tv-remote-active .sidebar.is-expanded,
+  body.tv-remote-active .sidebar:hover:not(.is-expanded),
+  body.tv-remote-active .sidebar:focus-within:not(.is-expanded) {
     position: fixed;
     left: 0;
     right: 0;
@@ -794,6 +812,8 @@ body.low-power-mode .main-viewport {
     top: auto;
     flex: none !important;
     width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
     height: auto;
     min-height: 54px;
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
@@ -853,7 +873,8 @@ body.low-power-mode .main-viewport {
     height: 18px;
   }
 
-  .nav-item .nav-text {
+  .nav-item .nav-text,
+  body.tv-remote-active .sidebar:hover:not(.is-expanded) .nav-item .nav-text {
     opacity: 1 !important;
     visibility: visible !important;
     font-size: 9.5px;
