@@ -47,7 +47,7 @@
     vkbCallback: null
   };
 
-  var APP_VERSION = "4.1.2";
+  var APP_VERSION = "4.2.0";
   var moviesObserver = null;
   var seriesObserver = null;
   var animeObserver = null;
@@ -1584,8 +1584,8 @@
   function shortServerName(id) {
     if (id === "vidlink") return "VidLink HD";
     if (id === "vidfast") return "VidFast HD";
-    if (id === "vidsrc_to") return "VidSrc";
-    if (id === "openplayer") return "OpenPlayer";
+    if (id === "vidprime") return "VidPrime HD";
+    if (id === "cinemaos") return "CinemaOS HD";
     return "VidLink HD";
   }
 
@@ -1605,7 +1605,7 @@
     if (srvPref === "auto") {
       var ranked = (cfg && typeof cfg.getRankedEmbedServers === "function")
         ? cfg.getRankedEmbedServers()
-        : ["vidlink", "vidfast", "vidsrc_to", "openplayer"];
+        : ["vidlink", "vidfast", "vidprime", "cinemaos"];
       var activeAutoId = ranked[0] || "vidlink";
       var url = (cfg && typeof cfg.buildServerEmbedUrl === "function")
         ? cfg.buildServerEmbedUrl(activeAutoId, kind, item.id, season, episode, fallbackEmbed)

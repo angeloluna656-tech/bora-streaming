@@ -1,7 +1,7 @@
 {
-  "version": "4.1.2",
-  "versionCode": 16,
+  "version": "4.2.0",
+  "versionCode": 17,
   "apkUrl": "https://angeloluna656-tech.github.io/bora-streaming/Bora_Streaming_TV.apk",
   "webUrl": "https://angeloluna656-tech.github.io/bora-streaming/",
-  "notes": "Selector automatico inteligente Auto (Mejor) con medicion de latencia en segundo plano y cambio automatico de servidor ante fallos."
+  "notes": "Escudo estricto sandbox anti-popups y servidores limpios sin anuncios (VidLink HD, VidFast HD, VidPrime HD, CinemaOS HD)."
 }

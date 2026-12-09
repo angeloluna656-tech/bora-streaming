@@ -319,13 +319,13 @@
   var EMBED_SERVERS = [
     { id: "auto", label: "Auto (Mejor)" },
     { id: "vidlink", label: "Servidor 1 (VidLink HD)", probeUrl: "https://vidlink.pro/" },
-    { id: "vidfast", label: "Servidor 2 (VidFast HD)", probeUrl: "https://vidfast.pro/" },
-    { id: "vidsrc_to", label: "Servidor 3 (VidSrc)", probeUrl: "https://vidsrc.to/" },
-    { id: "openplayer", label: "Servidor 4 (OpenPlayer)", probeUrl: "https://openplayer.sbs/" }
+    { id: "vidfast", label: "Servidor 2 (VidFast HD)", probeUrl: "https://vidfast.vc/" },
+    { id: "vidprime", label: "Servidor 3 (VidPrime HD)", probeUrl: "https://vidprime.top/" },
+    { id: "cinemaos", label: "Servidor 4 (CinemaOS HD)", probeUrl: "https://cinemaos.tech/" }
   ];
 
-  var DEFAULT_SERVER_ORDER = ["vidlink", "vidfast", "vidsrc_to", "openplayer"];
-  var PROBE_CACHE_KEY = "bora_embed_rank_v1";
+  var DEFAULT_SERVER_ORDER = ["vidlink", "vidfast", "vidprime", "cinemaos"];
+  var PROBE_CACHE_KEY = "bora_embed_rank_v2";
   var PROBE_TTL_MS = 15 * 60 * 1000;
   var _rankedServers = null;
   var _rankTimestamp = 0;
@@ -483,13 +483,23 @@
     }
     if (srv === "vidfast" && numericId) {
       return mediaKind === "tv"
-        ? ("https://vidfast.pro/tv/" + numericId + "/" + sNum + "/" + eNum + "?autoPlay=true&theme=00a8ff")
-        : ("https://vidfast.pro/movie/" + numericId + "?autoPlay=true&theme=00a8ff");
+        ? ("https://vidfast.vc/tv/" + numericId + "/" + sNum + "/" + eNum + "?autoPlay=true&theme=00a8ff")
+        : ("https://vidfast.vc/movie/" + numericId + "?autoPlay=true&theme=00a8ff");
     }
-    if (srv === "vidsrc_to" && numericId) {
+    if (srv === "vidprime" && numericId) {
       return mediaKind === "tv"
-        ? ("https://vidsrc.to/embed/tv/" + numericId + "/" + sNum + "/" + eNum)
-        : ("https://vidsrc.to/embed/movie/" + numericId);
+        ? ("https://vidprime.top/tv/" + numericId + "/" + sNum + "/" + eNum)
+        : ("https://vidprime.top/movie/" + numericId);
+    }
+    if (srv === "cinemaos" && numericId) {
+      return mediaKind === "tv"
+        ? ("https://cinemaos.tech/player/" + numericId + "/" + sNum + "/" + eNum)
+        : ("https://cinemaos.tech/player/" + numericId);
+    }
+    if (numericId) {
+      return mediaKind === "tv"
+        ? ("https://vidlink.pro/tv/" + numericId + "/" + sNum + "/" + eNum + "?primaryColor=00a8ff&autoplay=true")
+        : ("https://vidlink.pro/movie/" + numericId + "?primaryColor=00a8ff&autoplay=true");
     }
     if (fallbackEmbed) return fallbackEmbed;
     if (!rawId) return "";
