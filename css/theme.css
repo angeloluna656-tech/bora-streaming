@@ -999,7 +999,14 @@ body.low-power-mode .main-viewport {
     flex-direction: row !important;
   }
 
-  .sidebar {
+  .sidebar,
+  .sidebar:hover,
+  .sidebar:focus-within,
+  .sidebar.is-expanded,
+  body.tv-remote-active .sidebar,
+  body.tv-remote-active .sidebar.is-expanded,
+  body.tv-remote-active .sidebar:hover:not(.is-expanded),
+  body.tv-remote-active .sidebar:focus-within:not(.is-expanded) {
     position: relative !important;
     top: 0;
     bottom: auto;
@@ -1007,6 +1014,8 @@ body.low-power-mode .main-viewport {
     right: auto;
     flex: 0 0 58px !important;
     width: 58px !important;
+    min-width: 58px !important;
+    max-width: 58px !important;
     height: 100vh !important;
     height: 100dvh !important;
     min-height: 0 !important;
