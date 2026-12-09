@@ -39,7 +39,8 @@
     hideDeadChannels: false,
     sleepTimerMinutes: 0,
     updateFeedUrl: "https://angeloluna656-tech.github.io/bora-streaming/version.json",
-    preferredServer: "openplayer",
+    preferredServer: "vidlink",
+    serverMigratedV41: false,
     parentalPin: ""
   };
 
@@ -153,6 +154,13 @@
     var merged = Object.assign({}, DEFAULT_SETTINGS, saved);
     if (!saved || typeof saved.lowPowerMode !== "boolean") {
       if (isTvDevice()) merged.lowPowerMode = true;
+    }
+    if (!merged.serverMigratedV41) {
+      if (!merged.preferredServer || merged.preferredServer === "openplayer" || merged.preferredServer === "vidsrc_cc" || merged.preferredServer === "autoembed") {
+        merged.preferredServer = "vidlink";
+      }
+      merged.serverMigratedV41 = true;
+      safeWriteLS(KEYS.SETTINGS, merged);
     }
     return merged;
   }

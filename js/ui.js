@@ -22,13 +22,13 @@
     moviesCurrentPage: 1,
     moviesTotalPages: 1,
     moviesLoadingMore: false,
-    moviesRenderCount: 42,
+    moviesRenderCount: 28,
     seriesFilter: "all",
     seriesSort: "default",
-    seriesRenderCount: 42,
+    seriesRenderCount: 28,
     animeFilter: "all",
     animeSort: "default",
-    animeRenderCount: 42,
+    animeRenderCount: 28,
     novelsFilter: "all",
     novelsSort: "default",
     novelsRenderCount: 60,
@@ -47,7 +47,7 @@
     vkbCallback: null
   };
 
-  var APP_VERSION = "4.0.0";
+  var APP_VERSION = "4.1.0";
   var moviesObserver = null;
   var seriesObserver = null;
   var animeObserver = null;
@@ -464,6 +464,17 @@
       if (shouldAutoplay) {
         selectHomeChannelByIndex(uiState.homeChannelIdx, false);
         uiState.homeAutoStarted = true;
+      } else {
+        var firstCh = uiState.homeChannels[uiState.homeChannelIdx] || uiState.homeChannels[0];
+        var tEl = document.getElementById("home-live-ch-title");
+        var cEl = document.getElementById("home-live-ch-cat");
+        var stEl = document.getElementById("home-live-status");
+        if (firstCh && tEl) tEl.textContent = (uiState.homeChannelIdx + 1) + " · " + firstCh.name;
+        if (firstCh && cEl) cEl.textContent = firstCh.category + " · " + (firstCh.categoryName || firstCh.source || "LISTO");
+        if (stEl) {
+          stEl.textContent = "Pulsa un canal para iniciar TV en Vivo";
+          stEl.classList.remove("hidden");
+        }
       }
     });
   }
@@ -542,7 +553,7 @@
 
     var track = document.createElement("div");
     track.className = "rail-track";
-    var defaultLimit = isLowPowerMode() ? 12 : 20;
+    var defaultLimit = isLowPowerMode() ? 10 : 12;
     var cap = opts.maxItems ? Math.min(opts.maxItems, defaultLimit) : defaultLimit;
     items.slice(0, cap).forEach(function (item, idx) {
       track.appendChild(createPosterCard(item, {
@@ -717,7 +728,7 @@
       uiState.moviesReqId = (uiState.moviesReqId || 0) + 1;
       uiState.moviesCurrentPage = 1;
       uiState.moviesPageItems = [];
-      uiState.moviesRenderCount = isLowPowerMode() ? 28 : 42;
+      uiState.moviesRenderCount = isLowPowerMode() ? 21 : 28;
       uiState.moviesLoadingMore = false;
 
       var localMatches = api.state.movies.filter(function (m) {
@@ -949,7 +960,7 @@
       moviesObserver = new IntersectionObserver(function (entries) {
         if (!entries[0] || !entries[0].isIntersecting) return;
         if (uiState.activeView !== "movies") return;
-        var step = isLowPowerMode() ? 28 : 42;
+        var step = isLowPowerMode() ? 21 : 28;
         if (uiState.moviesFilter === "all" || uiState.moviesFilter === "popular") {
           api.boostMoviesSync();
           if (uiState.moviesRenderCount < api.state.movies.length) {
@@ -983,7 +994,7 @@
       btn.textContent = c.label;
       btn.onclick = function () {
         uiState.seriesFilter = c.id;
-        uiState.seriesRenderCount = isLowPowerMode() ? 28 : 42;
+        uiState.seriesRenderCount = isLowPowerMode() ? 21 : 28;
         renderSeriesFilters();
         renderSeriesGrid(true);
       };
@@ -1028,7 +1039,7 @@
         if (!entries[0] || !entries[0].isIntersecting) return;
         if (uiState.activeView !== "series") return;
         api.boostSeriesSync();
-        var step = isLowPowerMode() ? 28 : 42;
+        var step = isLowPowerMode() ? 21 : 28;
         if (uiState.seriesRenderCount < list.length) {
           uiState.seriesRenderCount += step;
           renderSeriesGrid(false);
@@ -1056,7 +1067,7 @@
       btn.textContent = c.label;
       btn.onclick = function () {
         uiState.animeFilter = c.id;
-        uiState.animeRenderCount = isLowPowerMode() ? 28 : 42;
+        uiState.animeRenderCount = isLowPowerMode() ? 21 : 28;
         renderAnimeFilters();
         renderAnimeGrid(true);
       };
@@ -1101,7 +1112,7 @@
         if (!entries[0] || !entries[0].isIntersecting) return;
         if (uiState.activeView !== "anime") return;
         api.boostAnimesSync();
-        var step = isLowPowerMode() ? 28 : 42;
+        var step = isLowPowerMode() ? 21 : 28;
         if (uiState.animeRenderCount < api.state.animes.length) {
           uiState.animeRenderCount += step;
           renderAnimeGrid(false);
@@ -2588,7 +2599,7 @@
     }
 
     if (viewId === "home") {
-      renderHomeMagisStage(true);
+      renderHomeMagisStage(false);
       renderHomeView();
     }
     if (viewId === "movies") { renderMoviesFilters(); loadMoviesByFilter(uiState.moviesPageItems.length === 0); }
@@ -2615,7 +2626,7 @@
   }
 
   function resumeActiveLiveView() {
-    if (uiState.activeView === "home") renderHomeMagisStage(true);
+    if (uiState.activeView === "home") renderHomeMagisStage(false);
     if (uiState.activeView === "live" && uiState.activeChannel) eng.loadMiniChannel(uiState.activeChannel, true);
   }
 
@@ -3267,9 +3278,9 @@
     applyUiLanguage();
     applyLowPowerMode();
     if (isLowPowerMode()) {
-      uiState.moviesRenderCount = 28;
-      uiState.seriesRenderCount = 28;
-      uiState.animeRenderCount = 28;
+      uiState.moviesRenderCount = 21;
+      uiState.seriesRenderCount = 21;
+      uiState.animeRenderCount = 21;
     }
     updateTopbarProfileUI();
     eng.applySubtitleStyle();
@@ -3291,7 +3302,7 @@
       if (eventType === "live-ready") {
         var splash = document.getElementById("splash-screen");
         if (splash) splash.classList.add("is-done");
-        if (uiState.activeView === "home") renderHomeMagisStage(!uiState.homeAutoStarted);
+        if (uiState.activeView === "home") renderHomeMagisStage(false);
       }
       if (uiState.activeView === "home" && (eventType === "hydrated" || eventType === "ready" || eventType === "releases" || eventType === "genres" || eventType === "animes" || eventType === "novels")) {
         scheduleHomeRender();
@@ -3317,7 +3328,7 @@
       var splash = document.getElementById("splash-screen");
       if (splash) splash.classList.add("is-done");
       if (uiState.activeView === "home") {
-        if (!uiState.homeAutoStarted) renderHomeMagisStage(true);
+        renderHomeMagisStage(false);
         scheduleHomeRender();
       }
     });
@@ -3327,7 +3338,6 @@
       if (splash) splash.classList.add("is-done");
     }, 1800);
 
-    setTimeout(prewarmTopPosters, 3500);
     setTimeout(function () { checkOtaUpdates(true); }, 5500);
   }
 

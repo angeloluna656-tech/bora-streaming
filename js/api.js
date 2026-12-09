@@ -120,8 +120,12 @@
         var val = item[f];
         if (typeof val === "string") {
           var norm = normalizeImageUrl(val, base);
-          if (isLow && norm && (f === "img" || f === "poster" || f === "poster_path" || f === "thumb" || f === "thumbnail")) {
-            norm = norm.replace("/t/p/w500/", "/t/p/w185/").replace("/t/p/w342/", "/t/p/w185/");
+          if (norm && (f === "img" || f === "poster" || f === "poster_path" || f === "thumb" || f === "thumbnail")) {
+            if (isLow) {
+              norm = norm.replace("/t/p/w500/", "/t/p/w185/").replace("/t/p/w342/", "/t/p/w185/");
+            } else {
+              norm = norm.replace("/t/p/w500/", "/t/p/w342/");
+            }
           }
           if (norm && urls.indexOf(norm) === -1) urls.push(norm);
         }

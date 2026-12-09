@@ -317,28 +317,34 @@
   ];
 
   var EMBED_SERVERS = [
-    { id: "openplayer", label: "Servidor 1 (OpenPlayer)" },
-    { id: "vidsrc_cc", label: "Servidor 2 (VidSrc HD)" },
-    { id: "autoembed", label: "Servidor 3 (AutoEmbed)" }
+    { id: "vidlink", label: "Servidor 1 (VidLink HD)" },
+    { id: "vidfast", label: "Servidor 2 (VidFast HD)" },
+    { id: "vidsrc_to", label: "Servidor 3 (VidSrc)" },
+    { id: "openplayer", label: "Servidor 4 (OpenPlayer)" }
   ];
 
   function buildServerEmbedUrl(serverId, kind, id, season, episode, fallbackEmbed) {
-    var srv = serverId || "openplayer";
+    var srv = serverId || "vidlink";
     var mediaKind = (kind === "tv" || kind === "anime" || kind === "novel") ? "tv" : "movie";
     var rawId = String(id || "").trim();
     var numericId = rawId.replace(/[^0-9]/g, "");
     var sNum = Number(season || 1) || 1;
     var eNum = Number(episode || 1) || 1;
 
-    if (srv === "vidsrc_cc" && numericId) {
+    if (srv === "vidlink" && numericId) {
       return mediaKind === "tv"
-        ? ("https://vidsrc.cc/v2/embed/tv/" + numericId + "/" + sNum + "/" + eNum)
-        : ("https://vidsrc.cc/v2/embed/movie/" + numericId);
+        ? ("https://vidlink.pro/tv/" + numericId + "/" + sNum + "/" + eNum + "?primaryColor=00a8ff&autoplay=true")
+        : ("https://vidlink.pro/movie/" + numericId + "?primaryColor=00a8ff&autoplay=true");
     }
-    if (srv === "autoembed" && numericId) {
+    if (srv === "vidfast" && numericId) {
       return mediaKind === "tv"
-        ? ("https://player.autoembed.cc/embed/tv/" + numericId + "/" + sNum + "/" + eNum)
-        : ("https://player.autoembed.cc/embed/movie/" + numericId);
+        ? ("https://vidfast.pro/tv/" + numericId + "/" + sNum + "/" + eNum + "?autoPlay=true&theme=00a8ff")
+        : ("https://vidfast.pro/movie/" + numericId + "?autoPlay=true&theme=00a8ff");
+    }
+    if (srv === "vidsrc_to" && numericId) {
+      return mediaKind === "tv"
+        ? ("https://vidsrc.to/embed/tv/" + numericId + "/" + sNum + "/" + eNum)
+        : ("https://vidsrc.to/embed/movie/" + numericId);
     }
     if (fallbackEmbed) return fallbackEmbed;
     if (!rawId) return "";

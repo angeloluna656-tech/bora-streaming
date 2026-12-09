@@ -200,11 +200,9 @@ button {
   display: flex;
   flex-direction: column;
   padding: 20px 12px;
-  background: linear-gradient(90deg, rgba(6, 10, 22, 0.96) 0%, rgba(11, 17, 36, 0.88) 78%, rgba(11, 17, 36, 0.55) 100%);
+  background: linear-gradient(90deg, rgba(6, 10, 22, 0.98) 0%, rgba(11, 17, 36, 0.95) 85%, rgba(11, 17, 36, 0.9) 100%);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  transition: flex-basis 0.22s cubic-bezier(0.22, 1, 0.36, 1), width 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  transition: flex-basis 0.18s ease, width 0.18s ease;
   overflow: hidden;
 }
 
@@ -425,9 +423,7 @@ button {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 36px;
-  background: linear-gradient(180deg, rgba(4, 7, 20, 0.94) 0%, rgba(4, 7, 20, 0.72) 70%, rgba(4, 7, 20, 0) 100%);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: linear-gradient(180deg, rgba(4, 7, 20, 0.96) 0%, rgba(4, 7, 20, 0.86) 76%, rgba(4, 7, 20, 0) 100%);
 }
 
 .top-bar-left {
