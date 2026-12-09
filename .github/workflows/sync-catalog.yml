@@ -1,0 +1,36 @@
+name: Sync Bora Streaming Full Catalog
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate full compact catalog
+        run: python generar_catalogo_completo.py --ci
+
+      - name: Commit and push updated catalog if changed
+        run: |
+          if git status --porcelain data/catalog-full.json | grep -q .; then
+            git config user.name "Bora Catalog Bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add data/catalog-full.json
+            git commit -m "Actualiza catalogo completo diario"
+            git push
+          else
+            echo "Sin cambios en el catalogo."
+          fi
