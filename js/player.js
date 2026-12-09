@@ -159,10 +159,11 @@
 
   function detectSourceKind(url) {
     if (!url) return "embed";
-    if (/openplayer\.sbs\/e\//i.test(url)) return "embed";
+    if (/openplayer\.sbs\/e\/|vidlink\.pro\/|vidfast\.(pro|vc)\/|vidprime\.top\/|vidsrc\.|\/embed\/|\/player\//i.test(url)) return "embed";
     if (/\.m3u8(?:$|\?)/i.test(url) || /mpegurl/i.test(url)) return "hls";
     if (/\.ts(?:$|\?)/i.test(url)) return "mpegts";
     if (/\.(mp4|webm|mkv|m4v)(?:$|\?)/i.test(url)) return "native";
+    if (currentSession && currentSession.kind && currentSession.kind !== "channel") return "embed";
     if (/^https?:\/\//i.test(url)) return "hls";
     return "embed";
   }
@@ -878,7 +879,7 @@
 
   function openMovie(movie) {
     currentSession = { kind: "movie", item: movie, mode: "iframe" };
-    var srv = store.getSettings().preferredServer || "openplayer";
+    var srv = store.getSettings().preferredServer || "auto";
     var url = (cfg && typeof cfg.buildServerEmbedUrl === "function")
       ? cfg.buildServerEmbedUrl(srv, "movie", movie.id, 1, 1, movie.embed)
       : movie.embed;
@@ -896,7 +897,7 @@
       episodeName: ep.name,
       mode: "iframe"
     };
-    var srv = store.getSettings().preferredServer || "openplayer";
+    var srv = store.getSettings().preferredServer || "auto";
     var url = (cfg && typeof cfg.buildServerEmbedUrl === "function")
       ? cfg.buildServerEmbedUrl(srv, seriesDetail.kind || "tv", seriesDetail.id, ep.season, ep.episode, ep.embed)
       : ep.embed;

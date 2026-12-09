@@ -168,7 +168,7 @@
       merged.serverMigratedV42 = true;
       safeWriteLS(KEYS.SETTINGS, merged);
     }
-    if (merged.preferredServer === "vidsrc_to" || merged.preferredServer === "openplayer") {
+    if (merged.preferredServer === "vidsrc_to" || merged.preferredServer === "openplayer" || merged.preferredServer === "cinemaos") {
       merged.preferredServer = "auto";
       safeWriteLS(KEYS.SETTINGS, merged);
     }

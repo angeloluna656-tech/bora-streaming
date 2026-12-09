@@ -320,12 +320,11 @@
     { id: "auto", label: "Auto (Mejor)" },
     { id: "vidlink", label: "Servidor 1 (VidLink HD)", probeUrl: "https://vidlink.pro/" },
     { id: "vidfast", label: "Servidor 2 (VidFast HD)", probeUrl: "https://vidfast.vc/" },
-    { id: "vidprime", label: "Servidor 3 (VidPrime HD)", probeUrl: "https://vidprime.top/" },
-    { id: "cinemaos", label: "Servidor 4 (CinemaOS HD)", probeUrl: "https://cinemaos.tech/" }
+    { id: "vidprime", label: "Servidor 3 (VidPrime HD)", probeUrl: "https://vidprime.top/" }
   ];
 
-  var DEFAULT_SERVER_ORDER = ["vidlink", "vidfast", "vidprime", "cinemaos"];
-  var PROBE_CACHE_KEY = "bora_embed_rank_v2";
+  var DEFAULT_SERVER_ORDER = ["vidlink", "vidfast", "vidprime"];
+  var PROBE_CACHE_KEY = "bora_embed_rank_v3";
   var PROBE_TTL_MS = 15 * 60 * 1000;
   var _rankedServers = null;
   var _rankTimestamp = 0;
@@ -490,11 +489,6 @@
       return mediaKind === "tv"
         ? ("https://vidprime.top/tv/" + numericId + "/" + sNum + "/" + eNum)
         : ("https://vidprime.top/movie/" + numericId);
-    }
-    if (srv === "cinemaos" && numericId) {
-      return mediaKind === "tv"
-        ? ("https://cinemaos.tech/player/" + numericId + "/" + sNum + "/" + eNum)
-        : ("https://cinemaos.tech/player/" + numericId);
     }
     if (numericId) {
       return mediaKind === "tv"
