@@ -10,8 +10,8 @@
   <title>Bora Streaming · Smart TV</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="assets/bora_streaming_icon.png">
-  <link rel="stylesheet" href="css/theme.css?v=3.0.0">
-  <link rel="stylesheet" href="css/components.css?v=3.0.1">
+  <link rel="stylesheet" href="css/theme.css?v=4.0.0">
+  <link rel="stylesheet" href="css/components.css?v=4.0.0">
 </head>
 <body>
   <!-- Splash Screen -->
@@ -93,6 +93,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
             </button>
           </div>
+          <button type="button" id="topbar-install-btn" class="topbar-install-btn focusable hidden">Instalar App</button>
           <button type="button" id="topbar-profile-btn" class="topbar-profile-btn focusable" aria-label="Perfil familiar" title="Cambiar perfil familiar">
             <span id="topbar-profile-dot" class="profile-dot"></span>
             <span id="topbar-profile-name">Principal</span>
@@ -417,6 +418,7 @@
             <div class="mini-epg-card">
               <div id="mini-epg-title" class="mini-epg-title">Sin canal activo</div>
               <div id="mini-epg-meta" class="mini-epg-meta">Selecciona un canal de la lista central para previsualizar en vivo.</div>
+              <div class="mini-epg-progress"><div id="mini-epg-progress-fill" class="mini-epg-progress-fill"></div></div>
             </div>
           </div>
         </div>
@@ -509,8 +511,8 @@
           </div>
 
           <div class="settings-card">
-            <h3>Puntajes, Sinopsis, Perfiles y Caché TV (v3.0.0)</h3>
-            <p style="margin:0;color:var(--muted);font-size:12.5px;">Por defecto usa IMDb + Wikipedia ES gratis sin clave. Opcionalmente puedes pegar tu clave TMDB para sinopsis 100% oficiales por ID.</p>
+            <h3>Puntajes, Perfiles, Control Parental y Sync (v4.0.0)</h3>
+            <p style="margin:0;color:var(--muted);font-size:12.5px;">Por defecto usa IMDb + Wikipedia ES gratis sin clave. Configura PIN parental y sincronización entre TV, teléfono y PC.</p>
             <div class="field-group">
               <label class="field-label" for="set-tmdb-key">Clave API TMDB opcional</label>
               <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
@@ -519,13 +521,24 @@
               </div>
             </div>
             <div class="field-group">
-              <label class="field-label" for="set-update-url">URL JSON de actualizaciones (opcional)</label>
+              <label class="field-label" for="set-update-url">URL JSON de actualizaciones OTA</label>
               <div style="display:grid;grid-template-columns:1fr auto;gap:8px;">
                 <input type="url" id="set-update-url" class="tv-input focusable" placeholder="https://.../version.json">
                 <button type="button" id="set-check-update-btn" class="btn-secondary focusable">Buscar actualización</button>
               </div>
             </div>
-            <button type="button" id="set-open-profiles-btn" class="btn-secondary focusable">Administrar Perfiles Familiares</button>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button type="button" id="set-open-profiles-btn" class="btn-secondary focusable">Administrar Perfiles</button>
+              <button type="button" id="set-pin-btn" class="btn-secondary focusable">PIN Parental: OFF</button>
+            </div>
+            <div class="field-group" style="padding-top:6px;border-top:1px solid rgba(255,255,255,0.08);">
+              <label class="field-label" for="set-sync-code-input">Sincronizar "Mi Lista", historial y favoritos entre dispositivos</label>
+              <input type="text" id="set-sync-code-input" class="tv-input focusable" placeholder="Pega aquí tu código BORA1:... para importar">
+              <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+                <button type="button" id="set-sync-export-btn" class="btn-primary focusable">Exportar código</button>
+                <button type="button" id="set-sync-import-btn" class="btn-secondary focusable">Importar código</button>
+              </div>
+            </div>
           </div>
 
           <div class="settings-card">
@@ -570,6 +583,7 @@
           <button type="button" id="detail-trailer-btn" class="nf-pill-btn focusable hidden">Ver Tráiler</button>
           <button type="button" id="detail-subs-btn" class="nf-pill-btn focusable">CC</button>
         </div>
+        <div id="detail-server-bar" class="nf-server-bar"></div>
       </div>
 
       <div id="detail-trailer-box" class="detail-trailer-box nf-trailer-box hidden"></div>
@@ -657,6 +671,20 @@
         <input type="text" id="vkb-input" class="tv-input" readonly>
       </div>
       <div id="vkb-grid" class="vkb-grid"></div>
+    </div>
+  </div>
+
+  <!-- PARENTAL PIN MODAL -->
+  <div id="modal-pin" class="modal-overlay" role="dialog" aria-modal="true" style="z-index:1600;">
+    <div class="modal-box pin-modal-box">
+      <button type="button" id="pin-close-btn" class="modal-close-btn focusable" aria-label="Cerrar">×</button>
+      <h3 id="pin-modal-title" style="margin:0;font-size:20px;font-weight:800;">PIN Parental (4 dígitos)</h3>
+      <p id="pin-modal-sub" style="margin:0;color:var(--muted);font-size:13px;">Ingresa tu PIN con el control remoto o teclado.</p>
+      <div id="pin-dots" class="pin-dots">
+        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      </div>
+      <div id="pin-error-text" style="min-height:18px;font-size:12.5px;color:#fca5a5;font-weight:700;"></div>
+      <div id="pin-keypad" class="pin-keypad"></div>
     </div>
   </div>
 
@@ -754,14 +782,14 @@
 
   <div id="toast-container" class="toast-container"></div>
 
-  <script src="js/polyfills.js?v=3.0.0"></script>
+  <script src="js/polyfills.js?v=4.0.0"></script>
   <script src="vendor/hls.min.js"></script>
   <script src="vendor/mpegts.js"></script>
-  <script src="js/config.js?v=3.0.0"></script>
-  <script src="js/storage.js?v=3.0.0"></script>
-  <script src="js/api.js?v=3.0.0"></script>
-  <script src="js/player.js?v=3.0.0"></script>
-  <script src="js/navigation.js?v=3.0.0"></script>
-  <script src="js/ui.js?v=3.0.0"></script>
+  <script src="js/config.js?v=4.0.0"></script>
+  <script src="js/storage.js?v=4.0.0"></script>
+  <script src="js/api.js?v=4.0.0"></script>
+  <script src="js/player.js?v=4.0.0"></script>
+  <script src="js/navigation.js?v=4.0.0"></script>
+  <script src="js/ui.js?v=4.0.0"></script>
 </body>
 </html>

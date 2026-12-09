@@ -47,6 +47,7 @@
     vkbCallback: null
   };
 
+  var APP_VERSION = "4.0.0";
   var moviesObserver = null;
   var seriesObserver = null;
   var animeObserver = null;
@@ -54,6 +55,8 @@
   var previewMetaTimer = null;
   var homeRenderTimer = null;
   var homePausedByScroll = false;
+  var deferredInstallPrompt = null;
+  var pinBypassOnce = false;
 
   function isLowPowerMode() {
     try {
@@ -1157,10 +1160,49 @@
     }
   }
 
-  /* --- Live TV 3-Panel View (32+ Categories & All Channels) -------------- */
+  /* --- Live TV 3-Panel View (32+ Categories, Favoritos TV & Live EPG) --- */
+  function getMergedFavoriteChannels() {
+    var chList = store.getFavoriteChannels ? store.getFavoriteChannels() : [];
+    var legacy = (store.getFavorites ? store.getFavorites() : []).filter(function (f) { return f && f.kind === "channel"; });
+    var seen = Object.create(null);
+    var out = [];
+    chList.concat(legacy).forEach(function (c) {
+      if (!c) return;
+      var k = String(c.streamUrl || c.embed || c.id || c.name || "");
+      if (!k || seen[k]) return;
+      seen[k] = true;
+      out.push(c);
+    });
+    return out;
+  }
+
+  function updateMiniEpgProgress(ch) {
+    var titleEl = document.getElementById("mini-epg-title");
+    var metaEl = document.getElementById("mini-epg-meta");
+    var fillEl = document.getElementById("mini-epg-progress-fill");
+    if (!ch) return;
+    var now = new Date();
+    var min = now.getMinutes();
+    var slotStartMin = min < 30 ? 0 : 30;
+    var startDt = new Date(now.getTime());
+    startDt.setMinutes(slotStartMin, 0, 0);
+    var endDt = new Date(startDt.getTime() + 30 * 60000);
+    function fmtHm(d) {
+      var h = d.getHours();
+      var m = d.getMinutes();
+      return (h < 10 ? "0" + h : "" + h) + ":" + (m < 10 ? "0" + m : "" + m);
+    }
+    var pct = Math.max(5, Math.min(96, Math.round(((min - slotStartMin) / 30) * 100)));
+    if (titleEl) titleEl.textContent = ch.name;
+    if (metaEl) {
+      metaEl.textContent = (ch.categoryName || ch.category || "TV") + " · Emisión en curso (" + fmtHm(startDt) + " - " + fmtHm(endDt) + ") · " + (ch.streamUrl ? "HLS Directo" : "Embed");
+    }
+    if (fillEl) fillEl.style.width = pct + "%";
+  }
+
   function getChannelsForLiveCategory(catId) {
     if (catId === "ALL_LOADED") return Promise.resolve(api.getAllChannels());
-    if (catId === "FAV") return Promise.resolve(api.getAllChannels().filter(function (ch) { return store.isFavorite(ch); }));
+    if (catId === "fav_channels" || catId === "FAV") return Promise.resolve(getMergedFavoriteChannels());
     if (catId === "OPENPLAYER_API") return Promise.resolve(api.state.apiChannels || []);
     if (catId === "ANIME_LIVE") return api.getAnimeLiveChannels();
     if (catId === "M3U_USER") return Promise.resolve(api.state.m3uChannels || []);
@@ -1173,7 +1215,7 @@
     if (!catHost || !chHost) return;
 
     var iptvCats = api.state.iptvCategories || cfg.STATIC_IPTV_CATEGORIES;
-    var favCount = api.getAllChannels().filter(function (c) { return store.isFavorite(c); }).length;
+    var favCount = getMergedFavoriteChannels().length;
 
     catHost.innerHTML = "";
 
@@ -1197,10 +1239,10 @@
       catHost.appendChild(btn);
     }
 
+    appendCatButton("fav_channels", "Favoritos TV", favCount);
     appendCatButton("featured_hd", "Destacados HD", (api.state.iptvByCat.featured_hd || []).length || 9);
     appendCatButton("OPENPLAYER_API", "OpenPlayer TV", api.state.apiChannels.length);
     appendCatButton("ANIME_LIVE", "Anime 24/7 (1080p)", null);
-    appendCatButton("FAV", "Favoritos", favCount);
     appendCatButton("M3U_USER", "Listas M3U Propias", api.state.m3uChannels.length);
     appendCatButton("ALL_LOADED", "Todos (Cargados)", api.getAllChannels().length);
 
@@ -1292,8 +1334,7 @@
     var muteBtn = document.getElementById("mini-mute-btn");
     var favBtn = document.getElementById("mini-fav-btn");
 
-    if (titleEl) titleEl.textContent = ch.name;
-    if (metaEl) metaEl.textContent = ch.category + " · " + (ch.categoryName || ch.source) + (ch.streamUrl ? " · HLS Directo" : " · Embed");
+    updateMiniEpgProgress(ch);
 
     if (fullBtn) fullBtn.onclick = function () { eng.openChannelFullscreen(ch, filteredList, idx); };
     if (nextWorkBtn) {
@@ -1311,10 +1352,14 @@
       };
     }
     if (favBtn) {
-      favBtn.innerHTML = cfg.ICONS.heart + "<span>" + (store.isFavorite(ch) ? "En Favoritos" : "Favorito") + "</span>";
+      var isFavCh = store.isFavoriteChannel ? store.isFavoriteChannel(ch) : store.isFavorite(ch);
+      favBtn.innerHTML = cfg.ICONS.heart + "<span>" + (isFavCh ? "En Favoritos" : "Favorito") + "</span>";
+      favBtn.classList.toggle("is-active", !!isFavCh);
       favBtn.onclick = function () {
-        var res = store.toggleFavorite(ch);
+        var res = store.toggleFavoriteChannel ? store.toggleFavoriteChannel(ch) : store.toggleFavorite(ch);
         favBtn.innerHTML = cfg.ICONS.heart + "<span>" + (res.added ? "En Favoritos" : "Favorito") + "</span>";
+        favBtn.classList.toggle("is-active", !!res.added);
+        showToast(res.added ? "Canal fijado en Favoritos TV" : "Quitado de Favoritos TV", "info");
         renderLiveView();
       };
     }
@@ -1537,6 +1582,38 @@
     iframe.classList.remove("hidden");
     iframe.src = finalUrl;
     if (subsBtn) subsBtn.classList.add("hidden");
+  }
+
+  function renderDetailServerBar(item, epObj) {
+    var bar = document.getElementById("detail-server-bar");
+    if (!bar || !item) return;
+    var servers = Array.isArray(cfg.EMBED_SERVERS) ? cfg.EMBED_SERVERS : [];
+    var activeSrv = store.getSettings().preferredServer || "openplayer";
+    bar.innerHTML = "";
+    servers.forEach(function (srv) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "nf-server-pill focusable " + (srv.id === activeSrv ? "is-active" : "");
+      b.textContent = srv.label;
+      b.setAttribute("aria-pressed", srv.id === activeSrv ? "true" : "false");
+      b.onclick = function () {
+        store.updateSettings({ preferredServer: srv.id });
+        renderDetailServerBar(item, epObj);
+        var url = cfg.buildServerEmbedUrl(
+          srv.id,
+          item.kind || "movie",
+          item.id,
+          epObj ? epObj.season : 1,
+          epObj ? epObj.episode : 1,
+          epObj ? epObj.embed : item.embed
+        );
+        if (!isApkRuntime() && url) {
+          loadDetailInlineEmbed(url);
+        }
+        showToast("Fuente seleccionada: " + srv.label, "info");
+      };
+      bar.appendChild(b);
+    });
   }
 
   function clearDetailInlineEmbed() {
@@ -1862,7 +1939,12 @@
           resumeEp = detail.seasons[0].episodes[0];
         }
         if (resumeEp) {
-          var canInlineSeries = !isApkRuntime() && !!resumeEp.embed;
+          renderDetailServerBar(detail, resumeEp);
+          var srvPref = store.getSettings().preferredServer || "openplayer";
+          var resolvedEpUrl = (cfg && typeof cfg.buildServerEmbedUrl === "function")
+            ? cfg.buildServerEmbedUrl(srvPref, detail.kind || item.kind || "tv", detail.id, resumeEp.season, resumeEp.episode, resumeEp.embed)
+            : resumeEp.embed;
+          var canInlineSeries = !isApkRuntime() && !!resolvedEpUrl;
           if (canInlineSeries) {
             if (kicker) kicker.textContent = "T" + resumeEp.season + " · E" + resumeEp.episode + " · " + (resumeEp.name || formatTypeLabel(item));
             store.markEpisodeWatched(detail.id, resumeEp.season, resumeEp.episode);
@@ -1878,7 +1960,7 @@
               episodeName: resumeEp.name || "",
               percent: 15
             });
-            loadDetailInlineEmbed(resumeEp.embed);
+            loadDetailInlineEmbed(resolvedEpUrl);
             playBtn.innerHTML = cfg.ICONS.fullscreen + "<span>Modo Cine</span>";
           } else {
             playBtn.innerHTML = cfg.ICONS.play + "<span>" + (lastHist ? ("Continuar T" + resumeEp.season + " E" + resumeEp.episode) : ("Reproducir T" + resumeEp.season + " E" + resumeEp.episode)) + "</span>";
@@ -1894,8 +1976,13 @@
     } else {
       seasonsWrap.classList.add("hidden");
       renderSimilarTitles(item);
-      if (!isApkRuntime() && item.embed) {
-        loadDetailInlineEmbed(item.embed);
+      renderDetailServerBar(item, null);
+      var srvPrefMovie = store.getSettings().preferredServer || "openplayer";
+      var resolvedMovieUrl = (cfg && typeof cfg.buildServerEmbedUrl === "function")
+        ? cfg.buildServerEmbedUrl(srvPrefMovie, "movie", item.id, 1, 1, item.embed)
+        : item.embed;
+      if (!isApkRuntime() && resolvedMovieUrl) {
+        loadDetailInlineEmbed(resolvedMovieUrl);
         store.saveWatchProgress({
           id: item.id,
           kind: "movie",
@@ -1920,6 +2007,102 @@
         global.OpenPlayerNav.setFocus(playBtn);
       }
     }, 80);
+  }
+
+  /* --- Parental PIN Modal (4 Digits, TV D-Pad Friendly) ------------------ */
+  function openPinModal(opts) {
+    opts = opts || {};
+    var modal = document.getElementById("modal-pin");
+    var titleEl = document.getElementById("pin-modal-title");
+    var subEl = document.getElementById("pin-modal-sub");
+    var dotsEl = document.getElementById("pin-dots");
+    var errEl = document.getElementById("pin-error-text");
+    var padEl = document.getElementById("pin-keypad");
+    if (!modal || !dotsEl || !padEl) return;
+
+    if (global.OpenPlayerNav && global.OpenPlayerNav.rememberOpener) {
+      global.OpenPlayerNav.rememberOpener();
+    }
+    var entered = "";
+    if (titleEl) titleEl.textContent = opts.title || "PIN Parental (4 dígitos)";
+    if (subEl) subEl.textContent = opts.sub || "Ingresa 4 dígitos con el control remoto o teclado.";
+    if (errEl) errEl.textContent = "";
+
+    function paintDots() {
+      var nodes = dotsEl.querySelectorAll(".pin-dot");
+      for (var i = 0; i < nodes.length; i++) {
+        nodes[i].classList.toggle("is-filled", i < entered.length);
+      }
+    }
+    paintDots();
+
+    function closePin() {
+      modal.classList.remove("is-open");
+      if (global.OpenPlayerNav && global.OpenPlayerNav.restoreOpenerFocus) {
+        global.OpenPlayerNav.restoreOpenerFocus();
+      }
+    }
+
+    function pushDigit(d) {
+      if (entered.length >= 4) return;
+      entered += String(d);
+      if (errEl) errEl.textContent = "";
+      paintDots();
+      if (entered.length === 4) {
+        if (opts.expectedPin && entered !== opts.expectedPin) {
+          if (errEl) errEl.textContent = "PIN incorrecto. Intenta de nuevo.";
+          entered = "";
+          setTimeout(paintDots, 180);
+          return;
+        }
+        var finalPin = entered;
+        modal.classList.remove("is-open");
+        if (typeof opts.onSuccess === "function") opts.onSuccess(finalPin);
+      }
+    }
+
+    padEl.innerHTML = "";
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Borrar", "0", "Cerrar"].forEach(function (lbl) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pin-key focusable " + ((lbl === "Borrar" || lbl === "Cerrar") ? "is-fn" : "");
+      btn.textContent = lbl;
+      btn.onclick = function () {
+        if (lbl === "Borrar") {
+          entered = entered.slice(0, -1);
+          paintDots();
+        } else if (lbl === "Cerrar") {
+          closePin();
+        } else {
+          pushDigit(lbl);
+        }
+      };
+      padEl.appendChild(btn);
+    });
+
+    modal.classList.add("is-open");
+    var firstKey = padEl.querySelector(".pin-key");
+    if (firstKey && global.OpenPlayerNav) {
+      setTimeout(function () {
+        if (modal.classList.contains("is-open") && global.OpenPlayerNav) {
+          global.OpenPlayerNav.setFocus(firstKey);
+        }
+      }, 80);
+    }
+  }
+
+  function requireParentalPinIfNeeded(onPass) {
+    var pin = (store.getSettings().parentalPin || "").trim();
+    if (!pin || !isKidsProfileActive()) {
+      onPass();
+      return;
+    }
+    openPinModal({
+      title: "Desbloquear Control Parental",
+      sub: "Ingresa el PIN de 4 dígitos para salir del Modo Niños.",
+      expectedPin: pin,
+      onSuccess: onPass
+    });
   }
 
   /* --- Family Profiles Switcher & Voice Search --------------------------- */
@@ -1948,12 +2131,20 @@
         '<div style="font-weight:800;font-size:14px;">' + prof.name + "</div>" +
         '<div style="font-size:11px;color:var(--muted);">' + (prof.isKids ? "Modo Niños" : "Perfil General") + "</div>";
       card.onclick = function () {
-        store.setActiveProfile(prof.id);
-        updateTopbarProfileUI();
-        modal.classList.remove("is-open");
-        showToast("Perfil activo: " + prof.name, "success");
-        uiState.homeAutoStarted = false;
-        navigateTo(uiState.activeView);
+        function applyProfileSwitch() {
+          store.setActiveProfile(prof.id);
+          updateTopbarProfileUI();
+          modal.classList.remove("is-open");
+          showToast("Perfil activo: " + prof.name, "success");
+          uiState.homeAutoStarted = false;
+          navigateTo(uiState.activeView);
+        }
+        if (isKidsProfileActive() && !prof.isKids && (store.getSettings().parentalPin || "").trim()) {
+          modal.classList.remove("is-open");
+          requireParentalPinIfNeeded(applyProfileSwitch);
+          return;
+        }
+        applyProfileSwitch();
       };
       grid.appendChild(card);
     });
@@ -2084,7 +2275,12 @@
               eng.openEpisode(detail, ep);
             };
           }
-          loadDetailInlineEmbed(ep.embed);
+          renderDetailServerBar(detail, ep);
+          var srvPrefEp = store.getSettings().preferredServer || "openplayer";
+          var resolvedEpUrl2 = (cfg && typeof cfg.buildServerEmbedUrl === "function")
+            ? cfg.buildServerEmbedUrl(srvPrefEp, detail.kind || "tv", detail.id, ep.season, ep.episode, ep.embed)
+            : ep.embed;
+          loadDetailInlineEmbed(resolvedEpUrl2);
           renderModalSeasons(detail, ep.season);
           var modalEl = document.getElementById("modal-detail");
           var box = modalEl && modalEl.querySelector(".nf-detail-box");
@@ -2238,6 +2434,12 @@
       hideDeadBtn.textContent = s.hideDeadChannels ? "Ocultar canales caídos: ON" : "Ocultar canales caídos: OFF";
       hideDeadBtn.classList.toggle("is-active", !!s.hideDeadChannels);
     }
+    var pinBtn = document.getElementById("set-pin-btn");
+    if (pinBtn) {
+      var hasPin = !!(s.parentalPin && s.parentalPin.length === 4);
+      pinBtn.textContent = hasPin ? "PIN Parental: ON (4 dígitos)" : "PIN Parental: OFF";
+      pinBtn.classList.toggle("is-active", hasPin);
+    }
 
     var lanHost = document.getElementById("set-lan-urls");
     if (lanHost) {
@@ -2346,6 +2548,14 @@
 
   /* --- Navigation Router ------------------------------------------------- */
   function navigateTo(viewId) {
+    if (viewId === "settings" && !pinBypassOnce && isKidsProfileActive() && (store.getSettings().parentalPin || "").trim()) {
+      requireParentalPinIfNeeded(function () {
+        pinBypassOnce = true;
+        navigateTo("settings");
+      });
+      return;
+    }
+    pinBypassOnce = false;
     if (uiState.activeView === "live" && viewId !== "live") {
       eng.stopMiniPlayer();
     }
@@ -2704,6 +2914,21 @@
 
     var vkbClose = document.getElementById("vkb-close-btn");
     if (vkbClose) vkbClose.onclick = function () { document.getElementById("modal-vkb").classList.remove("is-open"); };
+    var pinClose = document.getElementById("pin-close-btn");
+    if (pinClose) pinClose.onclick = function () { document.getElementById("modal-pin").classList.remove("is-open"); };
+    var installBtn = document.getElementById("topbar-install-btn");
+    if (installBtn) {
+      installBtn.onclick = function () {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        if (deferredInstallPrompt.userChoice) {
+          deferredInstallPrompt.userChoice.then(function () {
+            deferredInstallPrompt = null;
+            installBtn.classList.add("hidden");
+          });
+        }
+      };
+    }
 
     var saveApiBtn = document.getElementById("set-save-api-btn");
     if (saveApiBtn) {
@@ -2782,25 +3007,61 @@
     }
     var checkUpdateBtn = document.getElementById("set-check-update-btn");
     if (checkUpdateBtn) {
-      checkUpdateBtn.onclick = function () {
-        var urlVal = (document.getElementById("set-update-url").value || "").trim();
-        store.updateSettings({ updateFeedUrl: urlVal });
-        if (!/^https?:\/\//i.test(urlVal)) {
-          showToast("Versión actual: 2.3.0. Pega un enlace JSON para buscar actualizaciones.", "info");
+      checkUpdateBtn.onclick = function () { checkOtaUpdates(false); };
+    }
+    var pinBtn = document.getElementById("set-pin-btn");
+    if (pinBtn) {
+      pinBtn.onclick = function () {
+        var curPin = (store.getSettings().parentalPin || "").trim();
+        if (curPin) {
+          openPinModal({
+            title: "Desactivar PIN Parental",
+            sub: "Ingresa tu PIN actual para desactivarlo.",
+            expectedPin: curPin,
+            onSuccess: function () {
+              store.updateSettings({ parentalPin: "" });
+              renderSettingsView();
+              showToast("PIN Parental desactivado", "info");
+            }
+          });
+        } else {
+          openPinModal({
+            title: "Crear PIN Parental (4 dígitos)",
+            sub: "Este PIN protegerá Ajustes y los perfiles adultos.",
+            onSuccess: function (newPin) {
+              store.updateSettings({ parentalPin: newPin });
+              renderSettingsView();
+              showToast("PIN Parental activado", "success");
+            }
+          });
+        }
+      };
+    }
+    var syncExportBtn = document.getElementById("set-sync-export-btn");
+    if (syncExportBtn) {
+      syncExportBtn.onclick = function () {
+        var code = store.exportSyncCode ? store.exportSyncCode() : "";
+        var syncIn = document.getElementById("set-sync-code-input");
+        if (syncIn) syncIn.value = code;
+        if (code && global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
+          global.navigator.clipboard.writeText(code).catch(function () {});
+        }
+        showToast("Código de sincronización generado y copiado", "success");
+      };
+    }
+    var syncImportBtn = document.getElementById("set-sync-import-btn");
+    if (syncImportBtn) {
+      syncImportBtn.onclick = function () {
+        var syncIn = document.getElementById("set-sync-code-input");
+        var raw = syncIn ? syncIn.value.trim() : "";
+        var res = store.importSyncCode ? store.importSyncCode(raw) : { ok: false, error: "No disponible" };
+        if (!res.ok) {
+          showToast(res.error || "Código inválido", "error");
           return;
         }
-        fetch(urlVal, { cache: "no-store" })
-          .then(function (r) { return r.json(); })
-          .then(function (info) {
-            if (info && info.version && info.version !== "2.3.0") {
-              showToast("Nueva versión disponible: v" + info.version, "success");
-            } else {
-              showToast("Ya tienes la versión más reciente (v2.3.0)", "success");
-            }
-          })
-          .catch(function () {
-            showToast("No se pudo consultar el enlace de actualización", "error");
-          });
+        renderHomeView();
+        renderLiveView();
+        showToast("Sincronizado: " + res.favsCount + " favs · " + res.historyCount + " historial · " + res.channelsCount + " canales TV", "success");
       };
     }
     var openProfilesBtn = document.getElementById("set-open-profiles-btn");
@@ -2948,8 +3209,61 @@
     if (urls.length) step();
   }
 
+  function compareSemver(a, b) {
+    var pa = String(a || "0").split(".").map(function (x) { return parseInt(x, 10) || 0; });
+    var pb = String(b || "0").split(".").map(function (x) { return parseInt(x, 10) || 0; });
+    for (var i = 0; i < 3; i++) {
+      if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+      if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+    }
+    return 0;
+  }
+
+  function checkOtaUpdates(silent) {
+    var s = store.getSettings();
+    var updInput = document.getElementById("set-update-url");
+    var urlVal = (updInput && updInput.value ? updInput.value.trim() : "") || (s.updateFeedUrl || "");
+    if (updInput && updInput.value) store.updateSettings({ updateFeedUrl: urlVal });
+    if (!/^https?:\/\//i.test(urlVal)) {
+      if (!silent) showToast("Versión actual: v" + APP_VERSION + ". Ingresa un enlace version.json.", "info");
+      return;
+    }
+    fetch(urlVal, { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (info) {
+        if (info && info.version && compareSemver(info.version, APP_VERSION) > 0) {
+          showToast("Nueva actualización disponible: v" + info.version, "success");
+          if (!silent && isApkRuntime() && info.apkUrl && global.OpenPlayerAndroid && typeof global.OpenPlayerAndroid.openUpdateUrl === "function") {
+            global.OpenPlayerAndroid.openUpdateUrl(info.apkUrl);
+          } else if (!silent && info.apkUrl && !isApkRuntime()) {
+            global.open(info.apkUrl, "_blank", "noopener");
+          }
+        } else if (!silent) {
+          showToast("Ya tienes la versión más reciente (v" + APP_VERSION + ")", "success");
+        }
+      })
+      .catch(function () {
+        if (!silent) showToast("No se pudo consultar el servidor de actualizaciones", "error");
+      });
+  }
+
+  function setupPwaInstallPrompt() {
+    global.addEventListener("beforeinstallprompt", function (ev) {
+      ev.preventDefault();
+      deferredInstallPrompt = ev;
+      var btn = document.getElementById("topbar-install-btn");
+      if (btn) btn.classList.remove("hidden");
+    });
+    global.addEventListener("appinstalled", function () {
+      deferredInstallPrompt = null;
+      var btn = document.getElementById("topbar-install-btn");
+      if (btn) btn.classList.add("hidden");
+    });
+  }
+
   function init() {
     registerServiceWorker();
+    setupPwaInstallPrompt();
     applyUiLanguage();
     applyLowPowerMode();
     if (isLowPowerMode()) {
@@ -3014,6 +3328,7 @@
     }, 1800);
 
     setTimeout(prewarmTopPosters, 3500);
+    setTimeout(function () { checkOtaUpdates(true); }, 5500);
   }
 
   document.addEventListener("DOMContentLoaded", init);

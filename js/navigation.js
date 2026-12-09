@@ -38,6 +38,9 @@
   }
 
   function getActiveScopeRoot() {
+    var pinModal = document.getElementById("modal-pin");
+    if (pinModal && pinModal.classList.contains("is-open")) return pinModal;
+
     var vkb = document.getElementById("modal-vkb");
     if (vkb && vkb.classList.contains("is-open")) return vkb;
 
@@ -547,6 +550,12 @@
   }
 
   function handleBackAction() {
+    var pinModal = document.getElementById("modal-pin");
+    if (pinModal && pinModal.classList.contains("is-open")) {
+      pinModal.classList.remove("is-open");
+      restoreOpenerFocus();
+      return true;
+    }
     var vkb = document.getElementById("modal-vkb");
     if (vkb && vkb.classList.contains("is-open")) {
       vkb.classList.remove("is-open");

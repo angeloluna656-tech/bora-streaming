@@ -878,7 +878,11 @@
 
   function openMovie(movie) {
     currentSession = { kind: "movie", item: movie, mode: "iframe" };
-    startSessionMedia(movie.embed, movie.name, movie.year ? (t("movie") + " · " + movie.year) : t("movie"));
+    var srv = store.getSettings().preferredServer || "openplayer";
+    var url = (cfg && typeof cfg.buildServerEmbedUrl === "function")
+      ? cfg.buildServerEmbedUrl(srv, "movie", movie.id, 1, 1, movie.embed)
+      : movie.embed;
+    startSessionMedia(url, movie.name, movie.year ? (t("movie") + " · " + movie.year) : t("movie"));
   }
 
   function openEpisode(seriesDetail, ep) {
@@ -892,8 +896,12 @@
       episodeName: ep.name,
       mode: "iframe"
     };
+    var srv = store.getSettings().preferredServer || "openplayer";
+    var url = (cfg && typeof cfg.buildServerEmbedUrl === "function")
+      ? cfg.buildServerEmbedUrl(srv, seriesDetail.kind || "tv", seriesDetail.id, ep.season, ep.episode, ep.embed)
+      : ep.embed;
     var sub = "T" + ep.season + " · E" + ep.episode + " · " + ep.name;
-    startSessionMedia(ep.embed, seriesDetail.name, sub);
+    startSessionMedia(url, seriesDetail.name, sub);
   }
 
   function openChannelFullscreen(channel, list, index) {

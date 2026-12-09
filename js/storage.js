@@ -11,7 +11,8 @@
     VOD_SOURCES: "op_vod_sources_v1",
     PROFILES: "op_profiles_v1",
     ACTIVE_PROFILE: "op_active_profile_v1",
-    DEAD_CHANNELS: "op_dead_channels_v1"
+    DEAD_CHANNELS: "op_dead_channels_v1",
+    FAV_CHANNELS: "op_fav_channels_v1"
   };
 
   var DEFAULT_PROFILES = [
@@ -37,7 +38,9 @@
     tmdbApiKey: "",
     hideDeadChannels: false,
     sleepTimerMinutes: 0,
-    updateFeedUrl: ""
+    updateFeedUrl: "https://angeloluna656-tech.github.io/bora-streaming/version.json",
+    preferredServer: "openplayer",
+    parentalPin: ""
   };
 
   function safeJsonParse(raw, fallback) {
@@ -363,6 +366,92 @@
     safeWriteLS(KEYS.VOD_SOURCES, Array.isArray(list) ? list : []);
   }
 
+  function channelFavKey(ch) {
+    if (!ch) return "";
+    return String(ch.streamUrl || ch.embed || ch.id || ch.name || "").trim();
+  }
+
+  function getFavoriteChannels() {
+    var list = safeReadLS(scopedKey(KEYS.FAV_CHANNELS), []);
+    return Array.isArray(list) ? list : [];
+  }
+
+  function isFavoriteChannel(ch) {
+    var k = channelFavKey(ch);
+    if (!k) return false;
+    return getFavoriteChannels().some(function (c) { return channelFavKey(c) === k; });
+  }
+
+  function toggleFavoriteChannel(ch) {
+    var k = channelFavKey(ch);
+    if (!k) return { added: false, list: getFavoriteChannels() };
+    var list = getFavoriteChannels();
+    var idx = list.findIndex(function (c) { return channelFavKey(c) === k; });
+    var added = false;
+    if (idx >= 0) {
+      list.splice(idx, 1);
+    } else {
+      list.unshift({
+        id: ch.id || ("favch_" + Date.now()),
+        kind: "channel",
+        name: ch.name || "Canal TV",
+        category: ch.category || "TV",
+        categoryName: ch.categoryName || "Favoritos TV",
+        img: ch.img || "",
+        streamUrl: ch.streamUrl || "",
+        embed: ch.embed || "",
+        source: ch.source || "Favoritos TV"
+      });
+      added = true;
+    }
+    safeWriteLS(scopedKey(KEYS.FAV_CHANNELS), list.slice(0, 120));
+    return { added: added, list: list };
+  }
+
+  function exportSyncCode() {
+    var payload = {
+      v: 1,
+      ts: Date.now(),
+      profileId: getActiveProfileId(),
+      favs: getFavorites().slice(0, 100),
+      history: getWatchHistory().slice(0, 40),
+      favChannels: getFavoriteChannels().slice(0, 80),
+      watched: getWatchedEpisodesMap()
+    };
+    var json = JSON.stringify(payload);
+    try {
+      return "BORA1:" + global.btoa(unescape(encodeURIComponent(json)));
+    } catch (_) {
+      return "BORA1:" + json;
+    }
+  }
+
+  function importSyncCode(rawCode) {
+    var txt = String(rawCode || "").trim();
+    if (!txt) return { ok: false, error: "Código vacío" };
+    if (txt.indexOf("BORA1:") === 0) txt = txt.slice(6);
+    var parsed = null;
+    try {
+      var decoded = txt.charAt(0) === "{" ? txt : decodeURIComponent(escape(global.atob(txt)));
+      parsed = JSON.parse(decoded);
+    } catch (_) {
+      return { ok: false, error: "Código inválido o incompleto" };
+    }
+    if (!parsed || typeof parsed !== "object") {
+      return { ok: false, error: "Formato no compatible" };
+    }
+    if (Array.isArray(parsed.favs)) safeWriteLS(scopedKey(KEYS.FAVORITES), parsed.favs.slice(0, 300));
+    if (Array.isArray(parsed.history)) safeWriteLS(scopedKey(KEYS.HISTORY), parsed.history.slice(0, 60));
+    if (Array.isArray(parsed.favChannels)) safeWriteLS(scopedKey(KEYS.FAV_CHANNELS), parsed.favChannels.slice(0, 120));
+    if (parsed.watched && typeof parsed.watched === "object") safeWriteLS(scopedKey(KEYS.WATCHED_EPS), parsed.watched);
+    return {
+      ok: true,
+      favsCount: Array.isArray(parsed.favs) ? parsed.favs.length : 0,
+      historyCount: Array.isArray(parsed.history) ? parsed.history.length : 0,
+      channelsCount: Array.isArray(parsed.favChannels) ? parsed.favChannels.length : 0
+    };
+  }
+
   /* --- IndexedDB Catalog Cache ------------------------------------------- */
   var DB_NAME = "OpenPlayerCatalogDB";
   var DB_VERSION = 1;
@@ -529,6 +618,11 @@
     clearDeadChannels: clearDeadChannels,
     getVodSources: getVodSources,
     saveVodSources: saveVodSources,
+    getFavoriteChannels: getFavoriteChannels,
+    isFavoriteChannel: isFavoriteChannel,
+    toggleFavoriteChannel: toggleFavoriteChannel,
+    exportSyncCode: exportSyncCode,
+    importSyncCode: importSyncCode,
     getMediaMeta: getMediaMeta,
     saveMediaMeta: saveMediaMeta,
     saveMoviesBatch: function (items) { return putBatch("movies", items); },

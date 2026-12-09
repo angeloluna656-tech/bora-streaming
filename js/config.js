@@ -316,8 +316,41 @@
     { id: "fhd_13t", name: "13 Teleseries HD", img: "https://i.imgur.com/csBNi2L.png", category: "SERIES", categoryName: "Destacados HD", streamUrl: "https://origin.dpsgo.com/ssai/event/f4TrySe8SoiGF8Lu3EIq1g/master.m3u8", source: "Destacados HD" }
   ];
 
+  var EMBED_SERVERS = [
+    { id: "openplayer", label: "Servidor 1 (OpenPlayer)" },
+    { id: "vidsrc_cc", label: "Servidor 2 (VidSrc HD)" },
+    { id: "autoembed", label: "Servidor 3 (AutoEmbed)" }
+  ];
+
+  function buildServerEmbedUrl(serverId, kind, id, season, episode, fallbackEmbed) {
+    var srv = serverId || "openplayer";
+    var mediaKind = (kind === "tv" || kind === "anime" || kind === "novel") ? "tv" : "movie";
+    var rawId = String(id || "").trim();
+    var numericId = rawId.replace(/[^0-9]/g, "");
+    var sNum = Number(season || 1) || 1;
+    var eNum = Number(episode || 1) || 1;
+
+    if (srv === "vidsrc_cc" && numericId) {
+      return mediaKind === "tv"
+        ? ("https://vidsrc.cc/v2/embed/tv/" + numericId + "/" + sNum + "/" + eNum)
+        : ("https://vidsrc.cc/v2/embed/movie/" + numericId);
+    }
+    if (srv === "autoembed" && numericId) {
+      return mediaKind === "tv"
+        ? ("https://player.autoembed.cc/embed/tv/" + numericId + "/" + sNum + "/" + eNum)
+        : ("https://player.autoembed.cc/embed/movie/" + numericId);
+    }
+    if (fallbackEmbed) return fallbackEmbed;
+    if (!rawId) return "";
+    return mediaKind === "tv"
+      ? ("https://openplayer.sbs/e/tv/" + encodeURIComponent(rawId) + "/" + sNum + "/" + eNum)
+      : ("https://openplayer.sbs/e/movie/" + encodeURIComponent(rawId));
+  }
+
   global.OpenPlayerConfig = {
     DEFAULT_API_BASE: "https://openplayer.sbs",
+    EMBED_SERVERS: EMBED_SERVERS,
+    buildServerEmbedUrl: buildServerEmbedUrl,
     CURRENT_YEAR: CURRENT_YEAR,
     PAGE_LIMIT: 20,
     GENRES: GENRES,
