@@ -47,12 +47,14 @@
     vkbCallback: null
   };
 
-  var APP_VERSION = "4.1.0";
+  var APP_VERSION = "4.1.2";
   var moviesObserver = null;
   var seriesObserver = null;
   var animeObserver = null;
   var remoteSearchTimer = null;
   var previewMetaTimer = null;
+  var detailFailoverTimer = null;
+  var detailAutoSeq = 0;
   var homeRenderTimer = null;
   var homePausedByScroll = false;
   var deferredInstallPrompt = null;
@@ -1579,37 +1581,149 @@
     return !!(global.__OPENPLAYER_APK__ || (global.OpenPlayerAndroid && typeof global.OpenPlayerAndroid.triggerEmbedAutoPlay === "function"));
   }
 
-  function loadDetailInlineEmbed(rawUrl) {
+  function shortServerName(id) {
+    if (id === "vidlink") return "VidLink HD";
+    if (id === "vidfast") return "VidFast HD";
+    if (id === "vidsrc_to") return "VidSrc";
+    if (id === "openplayer") return "OpenPlayer";
+    return "VidLink HD";
+  }
+
+  function clearDetailFailoverTimer() {
+    if (detailFailoverTimer) {
+      clearTimeout(detailFailoverTimer);
+      detailFailoverTimer = null;
+    }
+  }
+
+  function resolveDetailServerLaunch(item, epObj) {
+    var srvPref = store.getSettings().preferredServer || "auto";
+    var kind = (item && item.kind) || "movie";
+    var season = epObj ? epObj.season : 1;
+    var episode = epObj ? epObj.episode : 1;
+    var fallbackEmbed = epObj ? epObj.embed : (item ? item.embed : "");
+    if (srvPref === "auto") {
+      var ranked = (cfg && typeof cfg.getRankedEmbedServers === "function")
+        ? cfg.getRankedEmbedServers()
+        : ["vidlink", "vidfast", "vidsrc_to", "openplayer"];
+      var activeAutoId = ranked[0] || "vidlink";
+      var url = (cfg && typeof cfg.buildServerEmbedUrl === "function")
+        ? cfg.buildServerEmbedUrl(activeAutoId, kind, item.id, season, episode, fallbackEmbed)
+        : fallbackEmbed;
+      return {
+        srvPref: "auto",
+        activeAutoId: activeAutoId,
+        serverQueue: ranked.slice(1),
+        url: url
+      };
+    }
+    var directUrl = (cfg && typeof cfg.buildServerEmbedUrl === "function")
+      ? cfg.buildServerEmbedUrl(srvPref, kind, item.id, season, episode, fallbackEmbed)
+      : fallbackEmbed;
+    return {
+      srvPref: srvPref,
+      activeAutoId: srvPref,
+      serverQueue: [],
+      url: directUrl
+    };
+  }
+
+  function loadDetailInlineEmbed(rawUrl, opts) {
     var modal = document.getElementById("modal-detail");
     var iframe = document.getElementById("detail-embed-iframe");
     var subsBtn = document.getElementById("detail-subs-btn");
     if (!modal || !iframe || !rawUrl) return;
+    opts = opts || {};
     var box = modal.querySelector(".nf-detail-box");
     var finalUrl = (eng && typeof eng.decorateEmbedUrl === "function") ? eng.decorateEmbedUrl(rawUrl) : rawUrl;
+    clearDetailFailoverTimer();
+    detailAutoSeq += 1;
+    var seq = detailAutoSeq;
     uiState.detailActiveEmbedUrl = finalUrl;
     if (eng && typeof eng.stopHomeLivePlayer === "function") eng.stopHomeLivePlayer();
     if (eng && typeof eng.stopMiniPlayer === "function") eng.stopMiniPlayer();
     if (box) box.classList.add("is-inline-embed");
+
+    var serverQueue = Array.isArray(opts.serverQueue) ? opts.serverQueue.slice() : [];
+    function triggerNextFallback() {
+      clearDetailFailoverTimer();
+      if (seq !== detailAutoSeq) return;
+      if (!modal.classList.contains("is-open") || !opts.item || !serverQueue.length) return;
+      var nextSrvId = serverQueue.shift();
+      var nextLabel = (cfg && typeof cfg.getEmbedServerLabel === "function")
+        ? cfg.getEmbedServerLabel(nextSrvId)
+        : shortServerName(nextSrvId);
+      var nextUrl = (cfg && typeof cfg.buildServerEmbedUrl === "function")
+        ? cfg.buildServerEmbedUrl(
+            nextSrvId,
+            opts.item.kind || "movie",
+            opts.item.id,
+            opts.epObj ? opts.epObj.season : 1,
+            opts.epObj ? opts.epObj.episode : 1,
+            opts.epObj ? opts.epObj.embed : opts.item.embed
+          )
+        : "";
+      if (!nextUrl) {
+        triggerNextFallback();
+        return;
+      }
+      showToast("Cambiando automáticamente a " + nextLabel + "...", "info");
+      renderDetailServerBar(opts.item, opts.epObj, nextSrvId);
+      loadDetailInlineEmbed(nextUrl, {
+        item: opts.item,
+        epObj: opts.epObj,
+        serverQueue: serverQueue
+      });
+    }
+
+    iframe.onload = function () {
+      if (seq === detailAutoSeq) clearDetailFailoverTimer();
+    };
+    iframe.onerror = function () {
+      if (seq === detailAutoSeq && serverQueue.length) triggerNextFallback();
+    };
+    if (serverQueue.length && opts.item) {
+      detailFailoverTimer = setTimeout(triggerNextFallback, 7000);
+    }
+
     iframe.classList.remove("hidden");
     iframe.src = finalUrl;
     if (subsBtn) subsBtn.classList.add("hidden");
   }
 
-  function renderDetailServerBar(item, epObj) {
+  function renderDetailServerBar(item, epObj, activeAutoId) {
     var bar = document.getElementById("detail-server-bar");
     if (!bar || !item) return;
     var servers = Array.isArray(cfg.EMBED_SERVERS) ? cfg.EMBED_SERVERS : [];
-    var activeSrv = store.getSettings().preferredServer || "openplayer";
+    var activeSrv = store.getSettings().preferredServer || "auto";
+    var bestId = activeAutoId || ((cfg && typeof cfg.getBestEmbedServerId === "function") ? cfg.getBestEmbedServerId() : "vidlink");
     bar.innerHTML = "";
     servers.forEach(function (srv) {
       var b = document.createElement("button");
       b.type = "button";
       b.className = "nf-server-pill focusable " + (srv.id === activeSrv ? "is-active" : "");
-      b.textContent = srv.label;
+      if (srv.id === "auto") {
+        b.textContent = (activeSrv === "auto") ? ("Auto (" + shortServerName(bestId) + ")") : srv.label;
+      } else {
+        b.textContent = srv.label;
+      }
       b.setAttribute("aria-pressed", srv.id === activeSrv ? "true" : "false");
       b.onclick = function () {
         store.updateSettings({ preferredServer: srv.id });
-        renderDetailServerBar(item, epObj);
+        if (srv.id === "auto") {
+          var launchAuto = resolveDetailServerLaunch(item, epObj);
+          renderDetailServerBar(item, epObj, launchAuto.activeAutoId);
+          if (!isApkRuntime() && launchAuto.url) {
+            loadDetailInlineEmbed(launchAuto.url, {
+              item: item,
+              epObj: epObj,
+              serverQueue: launchAuto.serverQueue
+            });
+          }
+          showToast("Modo automático activo: " + shortServerName(launchAuto.activeAutoId), "info");
+          return;
+        }
+        renderDetailServerBar(item, epObj, srv.id);
         var url = cfg.buildServerEmbedUrl(
           srv.id,
           item.kind || "movie",
@@ -1631,8 +1745,12 @@
     var modal = document.getElementById("modal-detail");
     var iframe = document.getElementById("detail-embed-iframe");
     var subsBtn = document.getElementById("detail-subs-btn");
+    clearDetailFailoverTimer();
+    detailAutoSeq += 1;
     uiState.detailActiveEmbedUrl = "";
     if (iframe) {
+      iframe.onload = null;
+      iframe.onerror = null;
       iframe.src = "about:blank";
       iframe.classList.add("hidden");
     }
@@ -1950,11 +2068,9 @@
           resumeEp = detail.seasons[0].episodes[0];
         }
         if (resumeEp) {
-          renderDetailServerBar(detail, resumeEp);
-          var srvPref = store.getSettings().preferredServer || "openplayer";
-          var resolvedEpUrl = (cfg && typeof cfg.buildServerEmbedUrl === "function")
-            ? cfg.buildServerEmbedUrl(srvPref, detail.kind || item.kind || "tv", detail.id, resumeEp.season, resumeEp.episode, resumeEp.embed)
-            : resumeEp.embed;
+          var epLaunch = resolveDetailServerLaunch(detail, resumeEp);
+          renderDetailServerBar(detail, resumeEp, epLaunch.activeAutoId);
+          var resolvedEpUrl = epLaunch.url;
           var canInlineSeries = !isApkRuntime() && !!resolvedEpUrl;
           if (canInlineSeries) {
             if (kicker) kicker.textContent = "T" + resumeEp.season + " · E" + resumeEp.episode + " · " + (resumeEp.name || formatTypeLabel(item));
@@ -1971,7 +2087,11 @@
               episodeName: resumeEp.name || "",
               percent: 15
             });
-            loadDetailInlineEmbed(resolvedEpUrl);
+            loadDetailInlineEmbed(resolvedEpUrl, {
+              item: detail,
+              epObj: resumeEp,
+              serverQueue: epLaunch.serverQueue
+            });
             playBtn.innerHTML = cfg.ICONS.fullscreen + "<span>Modo Cine</span>";
           } else {
             playBtn.innerHTML = cfg.ICONS.play + "<span>" + (lastHist ? ("Continuar T" + resumeEp.season + " E" + resumeEp.episode) : ("Reproducir T" + resumeEp.season + " E" + resumeEp.episode)) + "</span>";
@@ -1987,13 +2107,15 @@
     } else {
       seasonsWrap.classList.add("hidden");
       renderSimilarTitles(item);
-      renderDetailServerBar(item, null);
-      var srvPrefMovie = store.getSettings().preferredServer || "openplayer";
-      var resolvedMovieUrl = (cfg && typeof cfg.buildServerEmbedUrl === "function")
-        ? cfg.buildServerEmbedUrl(srvPrefMovie, "movie", item.id, 1, 1, item.embed)
-        : item.embed;
+      var movieLaunch = resolveDetailServerLaunch(item, null);
+      renderDetailServerBar(item, null, movieLaunch.activeAutoId);
+      var resolvedMovieUrl = movieLaunch.url;
       if (!isApkRuntime() && resolvedMovieUrl) {
-        loadDetailInlineEmbed(resolvedMovieUrl);
+        loadDetailInlineEmbed(resolvedMovieUrl, {
+          item: item,
+          epObj: null,
+          serverQueue: movieLaunch.serverQueue
+        });
         store.saveWatchProgress({
           id: item.id,
           kind: "movie",
@@ -2286,12 +2408,13 @@
               eng.openEpisode(detail, ep);
             };
           }
-          renderDetailServerBar(detail, ep);
-          var srvPrefEp = store.getSettings().preferredServer || "openplayer";
-          var resolvedEpUrl2 = (cfg && typeof cfg.buildServerEmbedUrl === "function")
-            ? cfg.buildServerEmbedUrl(srvPrefEp, detail.kind || "tv", detail.id, ep.season, ep.episode, ep.embed)
-            : ep.embed;
-          loadDetailInlineEmbed(resolvedEpUrl2);
+          var epLaunch2 = resolveDetailServerLaunch(detail, ep);
+          renderDetailServerBar(detail, ep, epLaunch2.activeAutoId);
+          loadDetailInlineEmbed(epLaunch2.url, {
+            item: detail,
+            epObj: ep,
+            serverQueue: epLaunch2.serverQueue
+          });
           renderModalSeasons(detail, ep.season);
           var modalEl = document.getElementById("modal-detail");
           var box = modalEl && modalEl.querySelector(".nf-detail-box");
@@ -3339,6 +3462,11 @@
     }, 1800);
 
     setTimeout(function () { checkOtaUpdates(true); }, 5500);
+    setTimeout(function () {
+      if (cfg && typeof cfg.probeBestEmbedServer === "function") {
+        cfg.probeBestEmbedServer();
+      }
+    }, 1500);
   }
 
   document.addEventListener("DOMContentLoaded", init);

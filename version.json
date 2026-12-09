@@ -1,7 +1,7 @@
 {
-  "version": "4.1.0",
-  "versionCode": 15,
+  "version": "4.1.2",
+  "versionCode": 16,
   "apkUrl": "https://angeloluna656-tech.github.io/bora-streaming/Bora_Streaming_TV.apk",
   "webUrl": "https://angeloluna656-tech.github.io/bora-streaming/",
-  "notes": "Servidores embed activos (VidLink HD, VidFast HD, VidSrc), eliminacion de blurs GPU, carga instantanea sin autoplay HLS pesado y renderizado ligero."
+  "notes": "Selector automatico inteligente Auto (Mejor) con medicion de latencia en segundo plano y cambio automatico de servidor ante fallos."
 }

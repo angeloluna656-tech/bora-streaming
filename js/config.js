@@ -317,14 +317,159 @@
   ];
 
   var EMBED_SERVERS = [
-    { id: "vidlink", label: "Servidor 1 (VidLink HD)" },
-    { id: "vidfast", label: "Servidor 2 (VidFast HD)" },
-    { id: "vidsrc_to", label: "Servidor 3 (VidSrc)" },
-    { id: "openplayer", label: "Servidor 4 (OpenPlayer)" }
+    { id: "auto", label: "Auto (Mejor)" },
+    { id: "vidlink", label: "Servidor 1 (VidLink HD)", probeUrl: "https://vidlink.pro/" },
+    { id: "vidfast", label: "Servidor 2 (VidFast HD)", probeUrl: "https://vidfast.pro/" },
+    { id: "vidsrc_to", label: "Servidor 3 (VidSrc)", probeUrl: "https://vidsrc.to/" },
+    { id: "openplayer", label: "Servidor 4 (OpenPlayer)", probeUrl: "https://openplayer.sbs/" }
   ];
 
+  var DEFAULT_SERVER_ORDER = ["vidlink", "vidfast", "vidsrc_to", "openplayer"];
+  var PROBE_CACHE_KEY = "bora_embed_rank_v1";
+  var PROBE_TTL_MS = 15 * 60 * 1000;
+  var _rankedServers = null;
+  var _rankTimestamp = 0;
+  var _probeInFlight = false;
+  var _probeWaiters = [];
+
+  function isValidServerList(list) {
+    return Array.isArray(list) && list.length > 0;
+  }
+
+  function loadCachedServerRank() {
+    if (isValidServerList(_rankedServers) && (Date.now() - _rankTimestamp) < PROBE_TTL_MS) {
+      return _rankedServers;
+    }
+    try {
+      var raw = global.sessionStorage ? global.sessionStorage.getItem(PROBE_CACHE_KEY) : "";
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && isValidServerList(parsed.ranked) && (Date.now() - Number(parsed.ts || 0)) < PROBE_TTL_MS) {
+          _rankedServers = parsed.ranked.slice();
+          _rankTimestamp = Number(parsed.ts || 0);
+          return _rankedServers;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function saveCachedServerRank(ranked) {
+    if (!isValidServerList(ranked)) return;
+    _rankedServers = ranked.slice();
+    _rankTimestamp = Date.now();
+    try {
+      if (global.sessionStorage) {
+        global.sessionStorage.setItem(PROBE_CACHE_KEY, JSON.stringify({ ts: _rankTimestamp, ranked: _rankedServers }));
+      }
+    } catch (_) {}
+  }
+
+  function getRankedEmbedServers() {
+    var cached = loadCachedServerRank();
+    return cached ? cached.slice() : DEFAULT_SERVER_ORDER.slice();
+  }
+
+  function getBestEmbedServerId() {
+    var ranked = getRankedEmbedServers();
+    return ranked[0] || "vidlink";
+  }
+
+  function getEmbedServerLabel(id) {
+    for (var i = 0; i < EMBED_SERVERS.length; i++) {
+      if (EMBED_SERVERS[i].id === id) return EMBED_SERVERS[i].label;
+    }
+    return id || "Servidor 1 (VidLink HD)";
+  }
+
+  function probeSingleServer(srv, priorityIdx, done) {
+    var settled = false;
+    var t0 = Date.now();
+    var timer = setTimeout(function () {
+      if (settled) return;
+      settled = true;
+      done({ id: srv.id, ok: false, ms: 99999, score: 99999 + priorityIdx, priority: priorityIdx });
+    }, 3500);
+
+    try {
+      if (typeof global.fetch !== "function") {
+        clearTimeout(timer);
+        settled = true;
+        done({ id: srv.id, ok: false, ms: 99999, score: 99999 + priorityIdx, priority: priorityIdx });
+        return;
+      }
+      global.fetch(srv.probeUrl, { mode: "no-cors", cache: "no-store" }).then(function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        var elapsed = Math.max(1, Date.now() - t0);
+        done({ id: srv.id, ok: true, ms: elapsed, score: elapsed + (priorityIdx * 25), priority: priorityIdx });
+      }, function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        done({ id: srv.id, ok: false, ms: 99999, score: 99999 + priorityIdx, priority: priorityIdx });
+      });
+    } catch (_) {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timer);
+        done({ id: srv.id, ok: false, ms: 99999, score: 99999 + priorityIdx, priority: priorityIdx });
+      }
+    }
+  }
+
+  function probeBestEmbedServer(callback) {
+    var cached = loadCachedServerRank();
+    if (cached) {
+      if (typeof callback === "function") callback(cached.slice());
+      return;
+    }
+    if (typeof callback === "function") _probeWaiters.push(callback);
+    if (_probeInFlight) return;
+    _probeInFlight = true;
+
+    var targets = EMBED_SERVERS.filter(function (s) { return !!s.probeUrl; });
+    var results = [];
+    var remaining = targets.length;
+
+    if (!remaining) {
+      _probeInFlight = false;
+      var defList = DEFAULT_SERVER_ORDER.slice();
+      while (_probeWaiters.length) {
+        var cb0 = _probeWaiters.shift();
+        try { cb0(defList.slice()); } catch (_) {}
+      }
+      return;
+    }
+
+    targets.forEach(function (srv, idx) {
+      probeSingleServer(srv, idx, function (res) {
+        results.push(res);
+        remaining -= 1;
+        if (remaining <= 0) {
+          results.sort(function (a, b) {
+            if (a.ok !== b.ok) return a.ok ? -1 : 1;
+            if (a.score !== b.score) return a.score - b.score;
+            return a.priority - b.priority;
+          });
+          var anyOk = results.some(function (r) { return r.ok; });
+          var ranked = anyOk
+            ? results.map(function (r) { return r.id; })
+            : DEFAULT_SERVER_ORDER.slice();
+          saveCachedServerRank(ranked);
+          _probeInFlight = false;
+          while (_probeWaiters.length) {
+            var cb = _probeWaiters.shift();
+            try { cb(ranked.slice()); } catch (_) {}
+          }
+        }
+      });
+    });
+  }
+
   function buildServerEmbedUrl(serverId, kind, id, season, episode, fallbackEmbed) {
-    var srv = serverId || "vidlink";
+    var srv = (!serverId || serverId === "auto") ? getBestEmbedServerId() : serverId;
     var mediaKind = (kind === "tv" || kind === "anime" || kind === "novel") ? "tv" : "movie";
     var rawId = String(id || "").trim();
     var numericId = rawId.replace(/[^0-9]/g, "");
@@ -357,6 +502,10 @@
     DEFAULT_API_BASE: "https://openplayer.sbs",
     EMBED_SERVERS: EMBED_SERVERS,
     buildServerEmbedUrl: buildServerEmbedUrl,
+    probeBestEmbedServer: probeBestEmbedServer,
+    getBestEmbedServerId: getBestEmbedServerId,
+    getRankedEmbedServers: getRankedEmbedServers,
+    getEmbedServerLabel: getEmbedServerLabel,
     CURRENT_YEAR: CURRENT_YEAR,
     PAGE_LIMIT: 20,
     GENRES: GENRES,

@@ -39,8 +39,9 @@
     hideDeadChannels: false,
     sleepTimerMinutes: 0,
     updateFeedUrl: "https://angeloluna656-tech.github.io/bora-streaming/version.json",
-    preferredServer: "vidlink",
+    preferredServer: "auto",
     serverMigratedV41: false,
+    serverMigratedV42: false,
     parentalPin: ""
   };
 
@@ -160,6 +161,11 @@
         merged.preferredServer = "vidlink";
       }
       merged.serverMigratedV41 = true;
+      safeWriteLS(KEYS.SETTINGS, merged);
+    }
+    if (!merged.serverMigratedV42) {
+      merged.preferredServer = "auto";
+      merged.serverMigratedV42 = true;
       safeWriteLS(KEYS.SETTINGS, merged);
     }
     return merged;
