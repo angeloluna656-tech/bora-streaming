@@ -47,7 +47,7 @@
     vkbCallback: null
   };
 
-  var APP_VERSION = "4.2.1";
+  var APP_VERSION = "4.2.2";
   var moviesObserver = null;
   var seriesObserver = null;
   var animeObserver = null;

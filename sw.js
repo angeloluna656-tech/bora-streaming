@@ -1,5 +1,5 @@
 /* Bora Streaming Service Worker - Offline Shell, Catalog SWR & 50MB Poster Cache */
-var CACHE_SHELL = "bora-shell-v7";
+var CACHE_SHELL = "bora-shell-v8";
 var CACHE_DATA = "bora-data-v1";
 var CACHE_POSTERS = "bora-posters-v1";
 var MAX_POSTER_ENTRIES = 1800;
