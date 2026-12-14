@@ -318,13 +318,14 @@
 
   var EMBED_SERVERS = [
     { id: "auto", label: "Auto (Mejor)" },
-    { id: "vidprime", label: "Servidor 1 (VidPrime HD)", probeUrl: "https://vidprime.top/" },
-    { id: "vidfast", label: "Servidor 2 (VidFast HD)", probeUrl: "https://vidfast.vc/" },
-    { id: "vidlink", label: "Servidor 3 (VidLink HD)", probeUrl: "https://vidlink.pro/" }
+    { id: "openplayer", label: "Servidor 1 (Sin Anuncios)", probeUrl: "https://openplayer.sbs/" },
+    { id: "vidprime", label: "Servidor 2 (VidPrime HD)", probeUrl: "https://vidprime.top/" },
+    { id: "vidfast", label: "Servidor 3 (VidFast HD)", probeUrl: "https://vidfast.vc/" },
+    { id: "vidlink", label: "Servidor 4 (VidLink HD)", probeUrl: "https://vidlink.pro/" }
   ];
 
-  var DEFAULT_SERVER_ORDER = ["vidprime", "vidfast", "vidlink"];
-  var PROBE_CACHE_KEY = "bora_embed_rank_v4";
+  var DEFAULT_SERVER_ORDER = ["openplayer", "vidprime", "vidfast", "vidlink"];
+  var PROBE_CACHE_KEY = "bora_embed_rank_v5";
   var PROBE_TTL_MS = 15 * 60 * 1000;
   var _rankedServers = null;
   var _rankTimestamp = 0;
@@ -371,14 +372,14 @@
 
   function getBestEmbedServerId() {
     var ranked = getRankedEmbedServers();
-    return ranked[0] || "vidprime";
+    return ranked[0] || "openplayer";
   }
 
   function getEmbedServerLabel(id) {
     for (var i = 0; i < EMBED_SERVERS.length; i++) {
       if (EMBED_SERVERS[i].id === id) return EMBED_SERVERS[i].label;
     }
-    return id || "Servidor 1 (VidPrime HD)";
+    return id || "Servidor 1 (Sin Anuncios)";
   }
 
   function probeSingleServer(srv, priorityIdx, done) {
@@ -475,6 +476,15 @@
     var sNum = Number(season || 1) || 1;
     var eNum = Number(episode || 1) || 1;
 
+    if (srv === "openplayer") {
+      if (fallbackEmbed && /openplayer\.sbs\/e\//i.test(fallbackEmbed)) return fallbackEmbed;
+      if (rawId) {
+        return mediaKind === "tv"
+          ? ("https://openplayer.sbs/e/tv/" + encodeURIComponent(rawId) + "/" + sNum + "/" + eNum)
+          : ("https://openplayer.sbs/e/movie/" + encodeURIComponent(rawId));
+      }
+      return fallbackEmbed || "";
+    }
     if (srv === "vidlink" && numericId) {
       return mediaKind === "tv"
         ? ("https://vidlink.pro/tv/" + numericId + "/" + sNum + "/" + eNum + "?primaryColor=00a8ff&autoplay=true")
