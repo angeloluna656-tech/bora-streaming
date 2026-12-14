@@ -1,7 +1,7 @@
 {
-  "version": "4.3.2",
-  "versionCode": 22,
+  "version": "4.3.3",
+  "versionCode": 23,
   "apkUrl": "https://angeloluna656-tech.github.io/bora-streaming/Bora_Streaming_TV.apk",
   "webUrl": "https://angeloluna656-tech.github.io/bora-streaming/",
-  "notes": "OpenPlayer (Sin Anuncios) restaurado como Servidor 1 predeterminado al volver en linea, con VidPrime, VidFast y VidLink como respaldos automaticos."
+  "notes": "VidFast HD configurado como servidor #1 predeterminado en Auto (Mejor), seguido de VidLink HD y VidPrime HD, evitando el bloqueo de sesion expirada de OpenPlayer."
 }

@@ -47,7 +47,7 @@
     vkbCallback: null
   };
 
-  var APP_VERSION = "4.3.2";
+  var APP_VERSION = "4.3.3";
   var moviesObserver = null;
   var seriesObserver = null;
   var animeObserver = null;
@@ -1582,11 +1582,11 @@
   }
 
   function shortServerName(id) {
-    if (id === "openplayer") return "Sin Anuncios";
-    if (id === "vidprime") return "VidPrime HD";
     if (id === "vidfast") return "VidFast HD";
     if (id === "vidlink") return "VidLink HD";
-    return "Sin Anuncios";
+    if (id === "vidprime") return "VidPrime HD";
+    if (id === "openplayer") return "OpenPlayer";
+    return "VidFast HD";
   }
 
   function clearDetailFailoverTimer() {
@@ -1605,8 +1605,8 @@
     if (srvPref === "auto") {
       var ranked = (cfg && typeof cfg.getRankedEmbedServers === "function")
         ? cfg.getRankedEmbedServers()
-        : ["openplayer", "vidprime", "vidfast", "vidlink"];
-      var activeAutoId = ranked[0] || "openplayer";
+        : ["vidfast", "vidlink", "vidprime", "openplayer"];
+      var activeAutoId = ranked[0] || "vidfast";
       var url = (cfg && typeof cfg.buildServerEmbedUrl === "function")
         ? cfg.buildServerEmbedUrl(activeAutoId, kind, item.id, season, episode, fallbackEmbed)
         : fallbackEmbed;
@@ -1696,7 +1696,7 @@
     if (!bar || !item) return;
     var servers = Array.isArray(cfg.EMBED_SERVERS) ? cfg.EMBED_SERVERS : [];
     var activeSrv = store.getSettings().preferredServer || "auto";
-    var bestId = activeAutoId || ((cfg && typeof cfg.getBestEmbedServerId === "function") ? cfg.getBestEmbedServerId() : "openplayer");
+    var bestId = activeAutoId || ((cfg && typeof cfg.getBestEmbedServerId === "function") ? cfg.getBestEmbedServerId() : "vidfast");
     bar.innerHTML = "";
     servers.forEach(function (srv) {
       var b = document.createElement("button");

@@ -318,14 +318,14 @@
 
   var EMBED_SERVERS = [
     { id: "auto", label: "Auto (Mejor)" },
-    { id: "openplayer", label: "Servidor 1 (Sin Anuncios)", probeUrl: "https://openplayer.sbs/" },
-    { id: "vidprime", label: "Servidor 2 (VidPrime HD)", probeUrl: "https://vidprime.top/" },
-    { id: "vidfast", label: "Servidor 3 (VidFast HD)", probeUrl: "https://vidfast.vc/" },
-    { id: "vidlink", label: "Servidor 4 (VidLink HD)", probeUrl: "https://vidlink.pro/" }
+    { id: "vidfast", label: "Servidor 1 (VidFast HD)", probeUrl: "https://vidfast.vc/" },
+    { id: "vidlink", label: "Servidor 2 (VidLink HD)", probeUrl: "https://vidlink.pro/" },
+    { id: "vidprime", label: "Servidor 3 (VidPrime HD)", probeUrl: "https://vidprime.top/" },
+    { id: "openplayer", label: "Servidor 4 (OpenPlayer)", probeUrl: "https://openplayer.sbs/" }
   ];
 
-  var DEFAULT_SERVER_ORDER = ["openplayer", "vidprime", "vidfast", "vidlink"];
-  var PROBE_CACHE_KEY = "bora_embed_rank_v5";
+  var DEFAULT_SERVER_ORDER = ["vidfast", "vidlink", "vidprime", "openplayer"];
+  var PROBE_CACHE_KEY = "bora_embed_rank_v6";
   var PROBE_TTL_MS = 15 * 60 * 1000;
   var _rankedServers = null;
   var _rankTimestamp = 0;
@@ -372,14 +372,14 @@
 
   function getBestEmbedServerId() {
     var ranked = getRankedEmbedServers();
-    return ranked[0] || "openplayer";
+    return ranked[0] || "vidfast";
   }
 
   function getEmbedServerLabel(id) {
     for (var i = 0; i < EMBED_SERVERS.length; i++) {
       if (EMBED_SERVERS[i].id === id) return EMBED_SERVERS[i].label;
     }
-    return id || "Servidor 1 (Sin Anuncios)";
+    return id || "Servidor 1 (VidFast HD)";
   }
 
   function probeSingleServer(srv, priorityIdx, done) {
@@ -502,8 +502,8 @@
     }
     if (numericId) {
       return mediaKind === "tv"
-        ? ("https://vidprime.top/tv/" + numericId + "/" + sNum + "/" + eNum)
-        : ("https://vidprime.top/movie/" + numericId);
+        ? ("https://vidfast.vc/tv/" + numericId + "/" + sNum + "/" + eNum + "?autoPlay=true&theme=00a8ff")
+        : ("https://vidfast.vc/movie/" + numericId + "?autoPlay=true&theme=00a8ff");
     }
     if (fallbackEmbed) return fallbackEmbed;
     if (!rawId) return "";
