@@ -318,13 +318,13 @@
 
   var EMBED_SERVERS = [
     { id: "auto", label: "Auto (Mejor)" },
-    { id: "vidlink", label: "Servidor 1 (VidLink HD)", probeUrl: "https://vidlink.pro/" },
+    { id: "vidprime", label: "Servidor 1 (VidPrime HD)", probeUrl: "https://vidprime.top/" },
     { id: "vidfast", label: "Servidor 2 (VidFast HD)", probeUrl: "https://vidfast.vc/" },
-    { id: "vidprime", label: "Servidor 3 (VidPrime HD)", probeUrl: "https://vidprime.top/" }
+    { id: "vidlink", label: "Servidor 3 (VidLink HD)", probeUrl: "https://vidlink.pro/" }
   ];
 
-  var DEFAULT_SERVER_ORDER = ["vidlink", "vidfast", "vidprime"];
-  var PROBE_CACHE_KEY = "bora_embed_rank_v3";
+  var DEFAULT_SERVER_ORDER = ["vidprime", "vidfast", "vidlink"];
+  var PROBE_CACHE_KEY = "bora_embed_rank_v4";
   var PROBE_TTL_MS = 15 * 60 * 1000;
   var _rankedServers = null;
   var _rankTimestamp = 0;
@@ -371,14 +371,14 @@
 
   function getBestEmbedServerId() {
     var ranked = getRankedEmbedServers();
-    return ranked[0] || "vidlink";
+    return ranked[0] || "vidprime";
   }
 
   function getEmbedServerLabel(id) {
     for (var i = 0; i < EMBED_SERVERS.length; i++) {
       if (EMBED_SERVERS[i].id === id) return EMBED_SERVERS[i].label;
     }
-    return id || "Servidor 1 (VidLink HD)";
+    return id || "Servidor 1 (VidPrime HD)";
   }
 
   function probeSingleServer(srv, priorityIdx, done) {
@@ -402,7 +402,7 @@
         settled = true;
         clearTimeout(timer);
         var elapsed = Math.max(1, Date.now() - t0);
-        done({ id: srv.id, ok: true, ms: elapsed, score: elapsed + (priorityIdx * 25), priority: priorityIdx });
+        done({ id: srv.id, ok: true, ms: elapsed, score: elapsed + (priorityIdx * 600), priority: priorityIdx });
       }, function () {
         if (settled) return;
         settled = true;
@@ -492,8 +492,8 @@
     }
     if (numericId) {
       return mediaKind === "tv"
-        ? ("https://vidlink.pro/tv/" + numericId + "/" + sNum + "/" + eNum + "?primaryColor=00a8ff&autoplay=true")
-        : ("https://vidlink.pro/movie/" + numericId + "?primaryColor=00a8ff&autoplay=true");
+        ? ("https://vidprime.top/tv/" + numericId + "/" + sNum + "/" + eNum)
+        : ("https://vidprime.top/movie/" + numericId);
     }
     if (fallbackEmbed) return fallbackEmbed;
     if (!rawId) return "";

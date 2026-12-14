@@ -1,7 +1,7 @@
 {
-  "version": "4.3.0",
-  "versionCode": 20,
+  "version": "4.3.1",
+  "versionCode": 21,
   "apkUrl": "https://angeloluna656-tech.github.io/bora-streaming/Bora_Streaming_TV.apk",
   "webUrl": "https://angeloluna656-tech.github.io/bora-streaming/",
-  "notes": "Compatibilidad total con navegadores antiguos (fallbacks de gap, clamp, min, aspect-ratio y sin blurs GPU) + Modo TV Ultra-Fluido sin lag."
+  "notes": "VidPrime HD configurado como servidor #1 predeterminado (menor publicidad) + compatibilidad navegadores antiguos y Modo TV fluido."
 }

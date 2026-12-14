@@ -47,7 +47,7 @@
     vkbCallback: null
   };
 
-  var APP_VERSION = "4.3.0";
+  var APP_VERSION = "4.3.1";
   var moviesObserver = null;
   var seriesObserver = null;
   var animeObserver = null;
@@ -1582,10 +1582,10 @@
   }
 
   function shortServerName(id) {
-    if (id === "vidlink") return "VidLink HD";
-    if (id === "vidfast") return "VidFast HD";
     if (id === "vidprime") return "VidPrime HD";
-    return "VidLink HD";
+    if (id === "vidfast") return "VidFast HD";
+    if (id === "vidlink") return "VidLink HD";
+    return "VidPrime HD";
   }
 
   function clearDetailFailoverTimer() {
@@ -1604,8 +1604,8 @@
     if (srvPref === "auto") {
       var ranked = (cfg && typeof cfg.getRankedEmbedServers === "function")
         ? cfg.getRankedEmbedServers()
-        : ["vidlink", "vidfast", "vidprime"];
-      var activeAutoId = ranked[0] || "vidlink";
+        : ["vidprime", "vidfast", "vidlink"];
+      var activeAutoId = ranked[0] || "vidprime";
       var url = (cfg && typeof cfg.buildServerEmbedUrl === "function")
         ? cfg.buildServerEmbedUrl(activeAutoId, kind, item.id, season, episode, fallbackEmbed)
         : fallbackEmbed;
@@ -1695,7 +1695,7 @@
     if (!bar || !item) return;
     var servers = Array.isArray(cfg.EMBED_SERVERS) ? cfg.EMBED_SERVERS : [];
     var activeSrv = store.getSettings().preferredServer || "auto";
-    var bestId = activeAutoId || ((cfg && typeof cfg.getBestEmbedServerId === "function") ? cfg.getBestEmbedServerId() : "vidlink");
+    var bestId = activeAutoId || ((cfg && typeof cfg.getBestEmbedServerId === "function") ? cfg.getBestEmbedServerId() : "vidprime");
     bar.innerHTML = "";
     servers.forEach(function (srv) {
       var b = document.createElement("button");
