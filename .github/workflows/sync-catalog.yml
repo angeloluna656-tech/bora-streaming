@@ -21,6 +21,7 @@ jobs:
           python-version: "3.12"
 
       - name: Generate full compact catalog
+        continue-on-error: true
         run: python generar_catalogo_completo.py --ci
 
       - name: Commit and push updated catalog if changed
