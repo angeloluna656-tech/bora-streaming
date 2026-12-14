@@ -47,7 +47,7 @@
     vkbCallback: null
   };
 
-  var APP_VERSION = "4.2.2";
+  var APP_VERSION = "4.3.0";
   var moviesObserver = null;
   var seriesObserver = null;
   var animeObserver = null;
@@ -2897,7 +2897,13 @@
     if (fastVod) {
       fastVod.onclick = function () {
         var rails = document.getElementById("home-rails");
-        if (rails) rails.scrollIntoView({ behavior: "smooth" });
+        if (rails) {
+          try {
+            rails.scrollIntoView({ behavior: isLowPowerMode() ? "auto" : "smooth" });
+          } catch (_) {
+            try { rails.scrollIntoView(true); } catch (__) {}
+          }
+        }
       };
     }
 
@@ -3276,6 +3282,7 @@
   }
 
   function startHeroAutoRotate() {
+    if (isLowPowerMode()) return;
     setInterval(function () {
       if (isLowPowerMode()) return;
       if (uiState.activeView !== "home" || uiState.heroPaused || !uiState.heroItems.length) return;

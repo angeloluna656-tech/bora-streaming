@@ -87,9 +87,10 @@
 
   global.safeScrollBy = function (el, dx, dy) {
     if (!el) return;
+    var isLow = !!(global.document && global.document.body && global.document.body.classList && global.document.body.classList.contains("low-power-mode"));
     try {
       if (typeof el.scrollBy === "function") {
-        el.scrollBy({ left: dx || 0, top: dy || 0, behavior: "smooth" });
+        el.scrollBy({ left: dx || 0, top: dy || 0, behavior: isLow ? "auto" : "smooth" });
         return;
       }
     } catch (_) {}

@@ -1,7 +1,7 @@
 {
-  "version": "4.2.2",
-  "versionCode": 19,
+  "version": "4.3.0",
+  "versionCode": 20,
   "apkUrl": "https://angeloluna656-tech.github.io/bora-streaming/Bora_Streaming_TV.apk",
   "webUrl": "https://angeloluna656-tech.github.io/bora-streaming/",
-  "notes": "Reproduccion inmediata sin bloqueo Please Disable Sandbox en VidLink HD, VidFast HD y VidPrime HD, manteniendo bloqueo nativo anti-popups en APK."
+  "notes": "Compatibilidad total con navegadores antiguos (fallbacks de gap, clamp, min, aspect-ratio y sin blurs GPU) + Modo TV Ultra-Fluido sin lag."
 }

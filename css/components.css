@@ -1255,8 +1255,7 @@
   align-items: center;
   justify-content: center;
   padding: 28px;
-  background: rgba(4, 7, 20, 0.82);
-  backdrop-filter: blur(14px);
+  background: rgba(4, 7, 20, 0.92);
 }
 
 .modal-overlay.is-open {
@@ -1265,7 +1264,8 @@
 
 .modal-box {
   position: relative;
-  width: min(1040px, 95vw);
+  width: 95vw;
+  max-width: 1040px;
   max-height: 90vh;
   border-radius: 18px;
   background: linear-gradient(180deg, #131c36 0%, #090e1d 100%);
@@ -1294,7 +1294,8 @@
 
 /* --- Netflix-Style Detail Modal ------------------------------------------ */
 .nf-detail-box {
-  width: min(920px, 95vw);
+  width: 95vw;
+  max-width: 920px;
   max-height: 92vh;
   max-height: 92dvh;
   background: #141414;
@@ -1406,6 +1407,7 @@
 }
 
 .nf-detail-box.is-inline-embed .nf-detail-title {
+  font-size: 22px;
   font-size: clamp(20px, 2.2vw, 26px);
 }
 
@@ -1438,6 +1440,7 @@
 
 .nf-detail-title {
   margin: 0;
+  font-size: 30px;
   font-size: clamp(24px, 3.2vw, 38px);
   font-weight: 900;
   line-height: 1.06;
@@ -1932,8 +1935,7 @@
   padding: 9px 14px;
   border-radius: 10px;
   border: 1.5px solid rgba(255, 255, 255, 0.22);
-  background: rgba(12, 19, 38, 0.78);
-  backdrop-filter: blur(12px);
+  background: rgba(10, 16, 32, 0.96);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -2032,13 +2034,13 @@
   right: 28px;
   bottom: 108px;
   z-index: 25;
-  width: min(380px, 90vw);
+  width: 90vw;
+  max-width: 380px;
   padding: 16px;
   border-radius: 16px;
-  background: rgba(11, 17, 36, 0.94);
+  background: rgba(10, 16, 32, 0.96);
   border: 1.5px solid rgba(0, 168, 255, 0.65);
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.8);
-  backdrop-filter: blur(16px);
 }
 
 .upnext-kicker {
@@ -2067,12 +2069,12 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(460px, 92vw);
+  width: 92vw;
+  max-width: 460px;
   z-index: 35;
   padding: 22px;
-  background: rgba(9, 14, 29, 0.96);
+  background: rgba(9, 14, 29, 0.97);
   border-left: 1px solid rgba(255, 255, 255, 0.16);
-  backdrop-filter: blur(22px);
   display: none;
   flex-direction: column;
   gap: 16px;
@@ -2131,7 +2133,8 @@
 
 /* Virtual Keyboard for Smart TV */
 .vkb-box {
-  width: min(820px, 95vw);
+  width: 95vw;
+  max-width: 820px;
   padding: 22px;
 }
 
@@ -2181,9 +2184,8 @@
   gap: 14px;
   padding: 12px 18px;
   border-radius: 14px;
-  background: rgba(9, 14, 29, 0.9);
+  background: rgba(10, 16, 32, 0.96);
   border: 1px solid rgba(0, 168, 255, 0.55);
-  backdrop-filter: blur(14px);
 }
 
 /* Responsive Adjustments */
@@ -2294,7 +2296,8 @@
 }
 
 .pin-modal-box {
-  width: min(390px, 92vw);
+  width: 92vw;
+  max-width: 390px;
   padding: 26px 24px 24px;
   gap: 12px;
   align-items: center;
@@ -2362,8 +2365,46 @@
     height: 0;
     padding-top: 56.25%;
   }
+  .nf-detail-box.is-inline-embed .nf-detail-hero {
+    height: 360px;
+  }
   .poster-card {
-    height: 215px;
+    height: 230px;
+  }
+}
+
+/* Fallback for Flexbox gap on Chrome < 84 / older Android TV WebViews */
+@supports not (gap: 1px) {
+  .rail-track > *,
+  .hub-strip > *,
+  .nf-server-bar > *,
+  .top-bar-right > *,
+  .hero-actions > *,
+  .chips-row > * {
+    margin-right: 10px;
+  }
+  .chips-row > *,
+  .nf-server-bar > *,
+  .hero-actions > * {
+    margin-bottom: 8px;
+  }
+  .rail-track > *:last-child,
+  .hub-strip > *:last-child,
+  .nf-server-bar > *:last-child,
+  .top-bar-right > *:last-child,
+  .hero-actions > *:last-child,
+  .chips-row > *:last-child {
+    margin-right: 0;
+  }
+  .sidebar-nav > * {
+    margin-bottom: 6px;
+  }
+  .sidebar-nav > *:last-child {
+    margin-bottom: 0;
+  }
+  .poster-grid > * {
+    margin-right: 12px;
+    margin-bottom: 14px;
   }
 }
 
@@ -2644,7 +2685,8 @@
 }
 
 .pin-modal-box {
-  width: min(390px, 92vw);
+  width: 92vw;
+  max-width: 390px;
   padding: 26px 24px 24px;
   gap: 12px;
   align-items: center;

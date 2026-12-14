@@ -800,7 +800,8 @@
       if (dir) {
         ev.preventDefault();
         var dirNow = Date.now();
-        if (ev.repeat && (dirNow - lastDirMoveTime < 65)) {
+        var minRepeatMs = isLowPowerActive() ? 80 : 65;
+        if (ev.repeat && (dirNow - lastDirMoveTime < minRepeatMs)) {
           return;
         }
         lastDirMoveTime = dirNow;
