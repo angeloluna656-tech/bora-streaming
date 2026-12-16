@@ -1871,6 +1871,16 @@
   background: #000;
 }
 
+.player-osd-hover-zone {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  z-index: 28;
+  background: transparent;
+}
+
 .player-osd-top,
 .player-osd-bottom {
   position: absolute;

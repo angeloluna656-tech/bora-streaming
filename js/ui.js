@@ -47,7 +47,7 @@
     vkbCallback: null
   };
 
-  var APP_VERSION = "4.3.3";
+  var APP_VERSION = "4.4.0";
   var moviesObserver = null;
   var seriesObserver = null;
   var animeObserver = null;
@@ -1824,11 +1824,26 @@
     container.appendChild(row);
   }
 
+  function decodeHtmlEntities(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/&apos;|&#0*39;|&#x0*27;/gi, "'")
+      .replace(/&quot;|&#0*34;|&#x0*22;/gi, '"')
+      .replace(/&amp;|&#0*38;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&#(\d+);/g, function (_m, dec) {
+        var code = parseInt(dec, 10);
+        return (code > 0 && code < 65535) ? String.fromCharCode(code) : _m;
+      });
+  }
+
   function renderCreditsList(creditsEl, meta, item, seriesDetail) {
     if (!creditsEl) return;
     creditsEl.innerHTML = "";
     if (meta && Array.isArray(meta.cast) && meta.cast.length) {
-      appendAsideRow(creditsEl, "Elenco", meta.cast.slice(0, 6).join(", "));
+      appendAsideRow(creditsEl, "Elenco", meta.cast.slice(0, 6).map(decodeHtmlEntities).join(", "));
     }
     var rawGenres = (meta && Array.isArray(meta.genres) && meta.genres.length)
       ? meta.genres
@@ -1838,7 +1853,7 @@
       appendAsideRow(creditsEl, "Géneros", gText);
     }
     if (meta && Array.isArray(meta.director) && meta.director.length) {
-      appendAsideRow(creditsEl, "Dirección", meta.director.join(", "));
+      appendAsideRow(creditsEl, "Dirección", meta.director.map(decodeHtmlEntities).join(", "));
     }
     if (!creditsEl.children.length) {
       appendAsideRow(creditsEl, "Categoría", formatTypeLabel(item) + (item.year ? (" (" + item.year + ")") : ""));
@@ -1930,7 +1945,7 @@
       }
 
       if (synEl) {
-        synEl.textContent = meta.synopsisEs || "Sin sinopsis disponible en español.";
+        synEl.textContent = decodeHtmlEntities(meta.synopsisEs || "Sin sinopsis disponible en español.");
       }
 
       renderCreditsList(creditsEl, meta, item, uiState.detailSeriesData);
@@ -2011,7 +2026,7 @@
         return '<span class="badge-pill is-muted">' + (cfg.GENRE_LABELS[g] || g) + "</span>";
       }).join("");
     }
-    if (synEl) synEl.textContent = item.synopsisEs || "Buscando sinopsis en español y datos de internet...";
+    if (synEl) synEl.textContent = decodeHtmlEntities(item.synopsisEs || "Buscando sinopsis en español y datos de internet...");
     renderCreditsList(creditsEl, null, item, null);
     if (trailerBtn) trailerBtn.classList.add("hidden");
     if (trailerBox) {
@@ -3404,6 +3419,8 @@
 
   function init() {
     registerServiceWorker();
+    var verLbl = document.getElementById("settings-version-label");
+    if (verLbl) verLbl.textContent = "(v" + APP_VERSION + ")";
     setupPwaInstallPrompt();
     applyUiLanguage();
     applyLowPowerMode();
@@ -3466,7 +3483,7 @@
     setTimeout(function () {
       var splash = document.getElementById("splash-screen");
       if (splash) splash.classList.add("is-done");
-    }, 1800);
+    }, 450);
 
     setTimeout(function () { checkOtaUpdates(true); }, 5500);
     setTimeout(function () {

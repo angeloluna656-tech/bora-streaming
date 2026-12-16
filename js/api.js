@@ -1544,11 +1544,7 @@
       emitSyncEvent("live-ready");
     });
 
-    return Promise.all([
-      liveBoot,
-      loadStaticCatalogSeed()
-    ]).then(function (bootRes) {
-      var seedInfo = bootRes[1];
+    return loadStaticCatalogSeed().then(function (seedInfo) {
       var isFull = !!(seedInfo && seedInfo.full);
 
       if (isFull) {
@@ -1561,16 +1557,7 @@
           syncRemoteFullCatalogForApp();
         }, 4500);
 
-        setTimeout(function () {
-          fetchMoviesPage(1, { year: cfg.CURRENT_YEAR }).then(function (res) {
-            if (res && res.items && res.items.length) {
-              state.moviesCurrentYear = res.items;
-              mergeMovies(res.items, true, true);
-              emitSyncEvent("releases");
-            }
-          }).catch(function () {});
-        }, 6500);
-        return true;
+        return liveBoot.then(function () { return true; });
       }
 
       return Promise.all([

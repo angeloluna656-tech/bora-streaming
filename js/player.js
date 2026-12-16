@@ -77,9 +77,62 @@
       homeSignalBadge: document.getElementById("home-live-signal-badge"),
       miniSignalBadge: document.getElementById("mini-signal-badge"),
       qualityBadge: document.getElementById("player-quality-badge"),
+      btnServer: document.getElementById("player-btn-server"),
+      osdHoverZone: document.getElementById("player-osd-hover-zone"),
       btnPrevCh: document.getElementById("player-btn-prevch"),
       btnSleep: document.getElementById("player-btn-sleep")
     };
+  }
+
+  var vendorLoadState = {};
+  function loadVendorScript(globalKey, src, cb) {
+    if (global[globalKey]) {
+      if (typeof cb === "function") cb();
+      return;
+    }
+    var st = vendorLoadState[globalKey];
+    if (!st) {
+      st = { loading: false, waiters: [] };
+      vendorLoadState[globalKey] = st;
+    }
+    if (typeof cb === "function") st.waiters.push(cb);
+    if (st.loading) return;
+    st.loading = true;
+    var s = document.createElement("script");
+    s.src = src;
+    s.async = true;
+    s.onload = s.onerror = function () {
+      st.loading = false;
+      var q = st.waiters.splice(0, st.waiters.length);
+      for (var i = 0; i < q.length; i++) {
+        try { q[i](); } catch (_) {}
+      }
+    };
+    (document.head || document.documentElement).appendChild(s);
+  }
+
+  function ensureHlsLoaded(cb) {
+    loadVendorScript("Hls", "vendor/hls.min.js", cb);
+  }
+
+  function ensureMpegtsLoaded(cb) {
+    loadVendorScript("mpegts", "vendor/mpegts.js", cb);
+  }
+
+  function playMpegtsStream(videoEl, url, isLive, unmuteBtn, startMuted, onCreated) {
+    ensureMpegtsLoaded(function () {
+      if (!videoEl || videoEl.classList.contains("hidden")) return;
+      if (global.mpegts && global.mpegts.isSupported()) {
+        var inst = global.mpegts.createPlayer({ type: "mpegts", isLive: !!isLive, url: toProxyHlsUrl(url) });
+        inst.attachMediaElement(videoEl);
+        inst.load();
+        safeAutoplay(videoEl, unmuteBtn, startMuted);
+        if (typeof onCreated === "function") onCreated(inst);
+      } else {
+        videoEl.src = url;
+        safeAutoplay(videoEl, unmuteBtn, startMuted);
+      }
+    });
   }
 
   function formatQualityLabel(lv) {
@@ -320,6 +373,15 @@
       return null;
     }
 
+    if (!global.Hls) {
+      ensureHlsLoaded(function () {
+        if (!videoEl || videoEl.classList.contains("hidden")) return;
+        var inst = createInstance(url);
+        if (typeof opts.onReinstance === "function") opts.onReinstance(inst);
+      });
+      return null;
+    }
+
     return createInstance(url);
   }
 
@@ -422,11 +484,8 @@
           }
         }
       });
-    } else if (kind === "mpegts" && global.mpegts && global.mpegts.isSupported()) {
-      mpegtsHome = global.mpegts.createPlayer({ type: "mpegts", isLive: true, url: toProxyHlsUrl(target) });
-      mpegtsHome.attachMediaElement(e.homeVideo);
-      mpegtsHome.load();
-      safeAutoplay(e.homeVideo, e.homeMuteBtn, startMuted);
+    } else if (kind === "mpegts") {
+      playMpegtsStream(e.homeVideo, target, true, e.homeMuteBtn, startMuted, function (inst) { mpegtsHome = inst; });
     } else {
       e.homeVideo.src = target;
       safeAutoplay(e.homeVideo, e.homeMuteBtn, startMuted);
@@ -516,11 +575,8 @@
         onReinstance: function (inst) { hlsMini = inst; },
         onFatal: function () { store.markChannelDead(channel); }
       });
-    } else if (kind === "mpegts" && global.mpegts && global.mpegts.isSupported()) {
-      mpegtsMini = global.mpegts.createPlayer({ type: "mpegts", isLive: true, url: toProxyHlsUrl(target) });
-      mpegtsMini.attachMediaElement(e.miniVideo);
-      mpegtsMini.load();
-      safeAutoplay(e.miniVideo, null, startMuted);
+    } else if (kind === "mpegts") {
+      playMpegtsStream(e.miniVideo, target, true, null, startMuted, function (inst) { mpegtsMini = inst; });
     } else {
       e.miniVideo.src = target;
       safeAutoplay(e.miniVideo, null, startMuted);
@@ -805,6 +861,10 @@
       var loadTok = ++embedLoadToken;
       currentSession.mode = "iframe";
       updateQualityBadge(store.getSettings().prefer1080p !== false ? "Estándar 1080p+" : "Auto HD");
+      if (e.btnServer) {
+        e.btnServer.classList.toggle("hidden", isChannel);
+        if (!isChannel) updateFullscreenServerBtnUI(currentSession.serverId);
+      }
       e.video.classList.add("hidden");
       e.iframe.classList.remove("hidden");
       e.osdBottom.classList.toggle("hidden", !isSeries);
@@ -828,6 +888,7 @@
     } else {
       currentSession.mode = "video";
       updateQualityBadge("1080p+");
+      if (e.btnServer) e.btnServer.classList.add("hidden");
       e.iframe.classList.add("hidden");
       e.video.classList.remove("hidden");
       e.osdBottom.classList.toggle("hidden", isChannel);
@@ -848,11 +909,8 @@
             if (global.OpenPlayerUI) global.OpenPlayerUI.showToast("Error al reproducir stream HLS", "error");
           }
         });
-      } else if (kind === "mpegts" && global.mpegts && global.mpegts.isSupported()) {
-        mpegtsMain = global.mpegts.createPlayer({ type: "mpegts", isLive: isChannel, url: toProxyHlsUrl(url) });
-        mpegtsMain.attachMediaElement(e.video);
-        mpegtsMain.load();
-        safeAutoplay(e.video, null, false);
+      } else if (kind === "mpegts") {
+        playMpegtsStream(e.video, url, isChannel, null, false, function (inst) { mpegtsMain = inst; });
       } else {
         e.video.src = url;
         safeAutoplay(e.video, null, false);
@@ -877,29 +935,69 @@
     }
   }
 
+  var FULLSCREEN_SERVERS = ["vidfast", "vidlink", "vidprime", "openplayer"];
+
+  function updateFullscreenServerBtnUI(serverId) {
+    var e = els();
+    if (!e.btnServer) return;
+    var names = {
+      vidfast: "VidFast HD",
+      vidlink: "VidLink HD",
+      vidprime: "VidPrime HD",
+      openplayer: "OpenPlayer"
+    };
+    e.btnServer.textContent = "Srv: " + (names[serverId] || "VidFast HD");
+  }
+
+  function cycleFullscreenServer() {
+    if (!currentSession || currentSession.mode !== "iframe" || currentSession.kind === "channel" || !currentSession.item) return;
+    var curId = currentSession.serverId || "vidfast";
+    var idx = FULLSCREEN_SERVERS.indexOf(curId);
+    var nextId = FULLSCREEN_SERVERS[(idx + 1) % FULLSCREEN_SERVERS.length];
+    currentSession.serverId = nextId;
+    store.updateSettings({ preferredServer: nextId });
+    var isEp = isEpisodicSession(currentSession);
+    var fallbackEmbed = isEp && currentSession.epObj ? currentSession.epObj.embed : currentSession.item.embed;
+    var newUrl = (cfg && typeof cfg.buildServerEmbedUrl === "function")
+      ? cfg.buildServerEmbedUrl(nextId, currentSession.kind || "movie", currentSession.item.id, currentSession.season || 1, currentSession.episode || 1, fallbackEmbed)
+      : fallbackEmbed;
+    if (!newUrl) return;
+    updateFullscreenServerBtnUI(nextId);
+    var e = els();
+    if (e.iframe) e.iframe.src = decorateEmbedUrl(newUrl);
+    if (global.OpenPlayerUI && global.OpenPlayerUI.showToast) {
+      var lbl = (cfg && typeof cfg.getEmbedServerLabel === "function") ? cfg.getEmbedServerLabel(nextId) : nextId;
+      global.OpenPlayerUI.showToast("Servidor: " + lbl, "info");
+    }
+  }
+
   function openMovie(movie) {
-    currentSession = { kind: "movie", item: movie, mode: "iframe" };
     var srv = store.getSettings().preferredServer || "auto";
+    var resolvedSrv = (srv === "auto" && cfg && typeof cfg.getBestEmbedServerId === "function") ? cfg.getBestEmbedServerId() : (srv === "auto" ? "vidfast" : srv);
+    currentSession = { kind: "movie", item: movie, mode: "iframe", serverId: resolvedSrv };
     var url = (cfg && typeof cfg.buildServerEmbedUrl === "function")
-      ? cfg.buildServerEmbedUrl(srv, "movie", movie.id, 1, 1, movie.embed)
+      ? cfg.buildServerEmbedUrl(resolvedSrv, "movie", movie.id, 1, 1, movie.embed)
       : movie.embed;
     startSessionMedia(url, movie.name, movie.year ? (t("movie") + " · " + movie.year) : t("movie"));
   }
 
   function openEpisode(seriesDetail, ep) {
     store.markEpisodeWatched(seriesDetail.id, ep.season, ep.episode);
+    var srv = store.getSettings().preferredServer || "auto";
+    var resolvedSrv = (srv === "auto" && cfg && typeof cfg.getBestEmbedServerId === "function") ? cfg.getBestEmbedServerId() : (srv === "auto" ? "vidfast" : srv);
     currentSession = {
       kind: seriesDetail.kind || "tv",
       item: seriesDetail,
       seriesDetail: seriesDetail,
+      epObj: ep,
       season: ep.season,
       episode: ep.episode,
       episodeName: ep.name,
-      mode: "iframe"
+      mode: "iframe",
+      serverId: resolvedSrv
     };
-    var srv = store.getSettings().preferredServer || "auto";
     var url = (cfg && typeof cfg.buildServerEmbedUrl === "function")
-      ? cfg.buildServerEmbedUrl(srv, seriesDetail.kind || "tv", seriesDetail.id, ep.season, ep.episode, ep.embed)
+      ? cfg.buildServerEmbedUrl(resolvedSrv, seriesDetail.kind || "tv", seriesDetail.id, ep.season, ep.episode, ep.embed)
       : ep.embed;
     var sub = "T" + ep.season + " · E" + ep.episode + " · " + ep.name;
     startSessionMedia(url, seriesDetail.name, sub);
@@ -1278,6 +1376,11 @@
     if (!e.screen) return;
 
     e.screen.addEventListener("mousemove", showOsd);
+    if (e.osdHoverZone) {
+      e.osdHoverZone.addEventListener("mouseenter", showOsd);
+      e.osdHoverZone.addEventListener("mousemove", showOsd);
+    }
+    if (e.btnServer) e.btnServer.onclick = cycleFullscreenServer;
     document.getElementById("player-btn-back").onclick = closePlayer;
     e.btnPlayPause.onclick = togglePlayPause;
     e.btnPrevEp.onclick = function () { playEpisodeStep(-1); };

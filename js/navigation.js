@@ -298,6 +298,21 @@
   }
 
   function handleGridMove(current, gridEl, direction, allowSidebarOnLeftEdge) {
+    if ((direction === "ArrowRight" || direction === "ArrowLeft") && current && current.parentElement === gridEl) {
+      var sib = direction === "ArrowRight" ? current.nextElementSibling : current.previousElementSibling;
+      var curTop = current.getBoundingClientRect().top;
+      if (sib && sib.classList && sib.classList.contains("focusable") && isElementVisible(sib)) {
+        if (Math.abs(curTop - sib.getBoundingClientRect().top) <= 18) {
+          setFocus(sib);
+          return true;
+        }
+      }
+      if (direction === "ArrowLeft" && allowSidebarOnLeftEdge) {
+        return focusSidebarActive();
+      }
+      return true;
+    }
+
     var items = getFocusablesIn(gridEl);
     if (!items.length) return false;
 

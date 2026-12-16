@@ -10,8 +10,8 @@
   <title>Bora Streaming · Smart TV</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="assets/bora_streaming_icon.png">
-  <link rel="stylesheet" href="css/theme.css?v=4.3.3">
-  <link rel="stylesheet" href="css/components.css?v=4.3.3">
+  <link rel="stylesheet" href="css/theme.css?v=4.4.0">
+  <link rel="stylesheet" href="css/components.css?v=4.4.0">
 </head>
 <body>
   <!-- Splash Screen -->
@@ -511,7 +511,7 @@
           </div>
 
           <div class="settings-card">
-            <h3>Puntajes, Perfiles, Control Parental y Sync (v4.0.0)</h3>
+            <h3>Puntajes, Perfiles, Control Parental y Sync <span id="settings-version-label">(v4.4.0)</span></h3>
             <p style="margin:0;color:var(--muted);font-size:12.5px;">Por defecto usa IMDb + Wikipedia ES gratis sin clave. Configura PIN parental y sincronización entre TV, teléfono y PC.</p>
             <div class="field-group">
               <label class="field-label" for="set-tmdb-key">Clave API TMDB opcional</label>
@@ -703,7 +703,8 @@
       <span id="zap-banner-text" style="font-weight:800;"></span>
     </div>
 
-    <!-- Top OSD -->
+    <!-- Top OSD Hover Trigger & Top OSD -->
+    <div id="player-osd-hover-zone" class="player-osd-hover-zone" aria-hidden="true"></div>
     <div class="player-osd-top">
       <div class="player-osd-left">
         <button type="button" id="player-btn-back" class="osd-pill-btn focusable">Volver</button>
@@ -715,6 +716,7 @@
 
       <div class="player-osd-actions">
         <span id="player-quality-badge" class="quality-badge-pill hidden">1080p Full HD</span>
+        <button type="button" id="player-btn-server" class="osd-pill-btn focusable hidden">Servidor</button>
         <button type="button" id="player-btn-chprev" class="osd-pill-btn focusable hidden">CH -</button>
         <button type="button" id="player-btn-chnext" class="osd-pill-btn focusable hidden">CH +</button>
         <button type="button" id="player-btn-prevch" class="osd-pill-btn focusable hidden">Canal Ant.</button>
@@ -782,14 +784,12 @@
 
   <div id="toast-container" class="toast-container"></div>
 
-  <script defer src="js/polyfills.js?v=4.3.3"></script>
-  <script defer src="vendor/hls.min.js"></script>
-  <script defer src="vendor/mpegts.js"></script>
-  <script defer src="js/config.js?v=4.3.3"></script>
-  <script defer src="js/storage.js?v=4.3.3"></script>
-  <script defer src="js/api.js?v=4.3.3"></script>
-  <script defer src="js/player.js?v=4.3.3"></script>
-  <script defer src="js/navigation.js?v=4.3.3"></script>
-  <script defer src="js/ui.js?v=4.3.3"></script>
+  <script defer src="js/polyfills.js?v=4.4.0"></script>
+  <script defer src="js/config.js?v=4.4.0"></script>
+  <script defer src="js/storage.js?v=4.4.0"></script>
+  <script defer src="js/api.js?v=4.4.0"></script>
+  <script defer src="js/player.js?v=4.4.0"></script>
+  <script defer src="js/navigation.js?v=4.4.0"></script>
+  <script defer src="js/ui.js?v=4.4.0"></script>
 </body>
 </html>

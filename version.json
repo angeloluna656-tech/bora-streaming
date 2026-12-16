@@ -1,7 +1,7 @@
 {
-  "version": "4.3.3",
-  "versionCode": 23,
+  "version": "4.4.0",
+  "versionCode": 24,
   "apkUrl": "https://angeloluna656-tech.github.io/bora-streaming/Bora_Streaming_TV.apk",
   "webUrl": "https://angeloluna656-tech.github.io/bora-streaming/",
-  "notes": "VidFast HD configurado como servidor #1 predeterminado en Auto (Mejor), seguido de VidLink HD y VidPrime HD, evitando el bloqueo de sesion expirada de OpenPlayer."
+  "notes": "Arranque ultrarrapido con lazy-load de HLS/MPEG-TS (-878KB al inicio), Modo Cine con selector rapido de servidor, navegacion O(1) en TV y bloqueador reforzado PC/APK."
 }
