@@ -1,7 +1,7 @@
 {
-  "version": "4.4.0",
-  "versionCode": 24,
+  "version": "4.4.1",
+  "versionCode": 25,
   "apkUrl": "https://angeloluna656-tech.github.io/bora-streaming/Bora_Streaming_TV.apk",
   "webUrl": "https://angeloluna656-tech.github.io/bora-streaming/",
-  "notes": "Arranque ultrarrapido con lazy-load de HLS/MPEG-TS (-878KB al inicio), Modo Cine con selector rapido de servidor, navegacion O(1) en TV y bloqueador reforzado PC/APK."
+  "notes": "Modo responsive completo para pantallas pequeñas y bajas resoluciones (800x600, 640x480, 320x568) en Web, Windows EXE y Android TV."
 }

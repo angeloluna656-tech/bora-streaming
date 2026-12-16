@@ -3305,3 +3305,111 @@
     padding: 4px 24px 18px;
   }
 }
+
+/* Low-resolution desktop / netbook / VGA displays (e.g. 800x600) */
+@media (max-width: 960px) and (min-width: 769px) {
+  .hero-banner {
+    min-height: 240px;
+    padding: 20px 22px;
+  }
+
+  .home-magis-stage {
+    gap: 12px;
+  }
+
+  .rail-track .poster-card {
+    flex: 0 0 128px;
+  }
+
+  .nf-detail-hero {
+    min-height: 230px;
+    max-height: 280px;
+  }
+}
+
+@media (max-width: 820px) and (max-height: 640px) {
+  .hero-banner {
+    min-height: 210px;
+    padding: 16px 18px;
+  }
+
+  .home-body {
+    padding: 12px 14px 24px;
+  }
+
+  .rail-track .poster-card {
+    flex: 0 0 124px;
+  }
+
+  .nf-detail-hero {
+    max-height: 260px;
+  }
+}
+
+/* Low-resolution 640x480 screens */
+@media (max-width: 660px) and (max-height: 540px) {
+  .home-magis-stage {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .home-magis-sidebar {
+    max-height: 200px;
+  }
+
+  .hubs-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .rail-track .poster-card {
+    flex: 0 0 112px;
+  }
+
+  .poster-grid {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px;
+  }
+
+  .player-osd-top {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .osd-pill-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+}
+
+/* Very small phones (e.g. 320x568) */
+@media (max-width: 400px) {
+  .poster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .hubs-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .nf-detail-body {
+    grid-template-columns: 1fr;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .nf-detail-actions {
+    gap: 6px;
+  }
+
+  .settings-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .nf-detail-hero {
+    min-height: 185px;
+  }
+}
